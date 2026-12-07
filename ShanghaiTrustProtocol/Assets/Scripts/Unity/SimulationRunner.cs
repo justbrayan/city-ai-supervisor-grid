@@ -77,8 +77,16 @@ namespace STP.Unity
 #endif
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        static bool webSensSet;   // browser build: the lower default is applied once per page load
+#endif
         void Awake()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // [UNITY CHANGE 2026-12-07] Browsers report larger mouse movements than the desktop player, so the browser build
+            // starts at a lower default (desktop 2). Still adjustable in Sandbox › Settings; a Restart keeps the viewer's value.
+            if (!webSensSet) { webSensSet = true; MouseSensitivity = 0.8f; }
+#endif
             var cfg = new SimConfig { Seed = Seed, ContinuousOrders = FullMap && ContinuousOrders, RandomEvents = FullMap && RandomEvents };
             if (!string.IsNullOrEmpty(SceneId))   // [2026-12-05] a scene object serialises an unset id as ""
             {   // a Protocol Tests scene: the same map pipeline and simulation as Free Roam, scripted by Core/Sim/ProtocolScenes.cs
