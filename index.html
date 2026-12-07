@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shanghai Trust Protocol — City AI Supervisor Grid</title>
+<meta name="description" content="Play a Unity simulation of competing delivery-robot fleets on West Nanjing Road, Shanghai, coordinated by a neutral City AI Supervisor Grid.">
+<meta property="og:title" content="Shanghai Trust Protocol — City AI Supervisor Grid">
+<meta property="og:description" content="A playable Unity simulation: competing delivery robots, one neutral Grid, and the people sharing the street.">
+<meta property="og:image" content="images/grid.jpg">
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter-Regular.otf) format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.otf) format("opentype"); font-weight: 600; font-display: swap; }
+:root {
+  --ink: #1d2230; --muted: #5b6475; --line: #e3e6ec; --paper: #ffffff; --wash: #f4f5f7;
+  --night: #1f232d; --night-2: #2a2f3b; --accent: #2f6fde; --accent-ink: #fff;
+  --meituan: #d99a00; --eleme: #1677ff; --wait: #0f948a; --fault: #db2626; --tech: #fa7317;
+  --r: 12px; --max: 1120px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+a { color: var(--accent); }
+img { max-width: 100%; display: block; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+header.top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+.brand { font-weight: 600; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.brand .dot { width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, var(--meituan) 50%, var(--eleme) 50%); }
+nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 17px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 20px rgba(47,111,222,.35); }
+.btn.primary:hover { background: #255fc4; }
+.btn.ghost { color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.btn.ghost:hover { background: rgba(255,255,255,.08); }
+.hero { background: var(--night); color: #fff; padding: 72px 0 0; overflow: hidden; }
+.hero .eyebrow { color: #9aa4b6; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 12px; }
+.hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.08; margin: 0 0 18px; font-weight: 600; max-width: 15ch; }
+.hero p.lead { font-size: 19px; color: #c9cfdb; max-width: 60ch; margin: 0 0 28px; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.hero .note { color: #9aa4b6; font-size: 14px; margin: 0 0 48px; }
+.hero .shot { border-radius: var(--r) var(--r) 0 0; box-shadow: 0 -10px 60px rgba(0,0,0,.45); border: 1px solid var(--night-2); border-bottom: 0; }
+section { padding: 80px 0; }
+section.alt { background: var(--wash); }
+h2 { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.2; margin: 0 0 16px; font-weight: 600; }
+.sub { color: var(--muted); max-width: 68ch; margin: 0 0 40px; font-size: 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; }
+.card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.tag { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+figure { margin: 0; }
+figure img { border-radius: var(--r); border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+.lamps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.lamps li { display: flex; align-items: center; }
+.lamps i { width: 14px; height: 14px; border-radius: 3px; margin-right: 8px; border: 1px solid rgba(0,0,0,.15); }
+.play { background: var(--night); color: #fff; }
+.play .sub { color: #c9cfdb; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.steps li { background: var(--night-2); border-radius: var(--r); padding: 20px; color: #c9cfdb; font-size: 15px; }
+.steps li::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 600; margin-bottom: 10px; }
+.steps b { color: #fff; display: block; margin-bottom: 4px; }
+.req { color: #9aa4b6; font-size: 14px; margin-top: 18px; }
+table.keys { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.keys td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.keys td:first-child { white-space: nowrap; width: 1%; }
+kbd { font: 600 13px/1 Inter, system-ui, sans-serif; background: var(--paper); border: 1px solid #cfd4dd; border-bottom-width: 2px; border-radius: 6px; padding: 4px 7px; color: var(--ink); }
+.modes .card { padding: 0; overflow: hidden; }
+.modes .card img { border: 0; border-radius: 0; aspect-ratio: 16/9; object-fit: cover; }
+.modes .card div { padding: 18px 20px 20px; }
+ul.plain { padding-left: 18px; color: var(--muted); }
+ul.plain li { margin: 4px 0; }
+footer { background: var(--night); color: #9aa4b6; font-size: 14px; padding: 36px 0; }
+footer a { color: #c9cfdb; }
+@media (max-width: 900px) {
+  .grid3, .steps { grid-template-columns: 1fr 1fr; }
+  .grid2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  nav { display: none; }
+  .grid3, .steps { grid-template-columns: 1fr; }
+  section { padding: 56px 0; }
+  .hero { padding-top: 48px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="dot"></span>Shanghai Trust Protocol</a>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#modes">What you can do</a>
+      <a href="#controls">Controls</a>
+      <a href="#project">Project</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Playable Unity simulation · West Nanjing Road, Shanghai</p>
+    <h1>Who moves first on a shared sidewalk?</h1>
+    <p class="lead">Delivery robots from competing companies share real Shanghai streets. A neutral <b>City AI Supervisor Grid</b> coordinates them, and makes their behaviour readable to the people walking beside them.</p>
+    <div class="ctas">
+      <a class="btn primary" href="play/">▶ Play Simulation</a>
+      <a class="btn ghost" href="#controls">Controls</a>
+    </div>
+    <p class="note">Runs in your browser: no download, no Unity. Desktop or laptop with a keyboard and mouse recommended. First load is about <span data-size>10 MB</span>.</p>
+    <img class="shot" src="images/hero.jpg" alt="First-person view of a West Nanjing Road sidewalk in the simulation, with delivery robot E-02 approaching" width="1600" height="900">
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <h2>The problem: many fleets, one sidewalk</h2>
+    <p class="sub">Each delivery company runs its own robots with its own rules. When two of them meet in a narrow lane, they stop, inch forward and freeze. Neither one is broken; nothing coordinates them. The people sharing the street are left to guess which one will move.</p>
+    <div class="grid3">
+      <div class="card"><h3><span class="tag" style="background:var(--meituan)"></span>Shared route registration</h3><p>Every robot, whatever its company, registers its route with the Grid before it uses the sidewalk.</p></div>
+      <div class="card"><h3><span class="tag" style="background:var(--wait)"></span>Conflict detection and resolution</h3><p>The Grid predicts where two robots would meet in a lane that fits one, gives one a time slot and holds the other at the entrance. A claim window stops fleets hoarding lanes.</p></div>
+      <div class="card"><h3><span class="tag" style="background:var(--eleme)"></span>Shared observations</h3><p>When one robot reports a blocked sidewalk, every fleet is rerouted, competitors included. A resident's report filed through the operator works the same way.</p></div>
+      <div class="card"><h3><span class="tag" style="background:#6b7280"></span>People first</h3><p>Robots slow down, keep to their side, wait and pass with clearance. People are never queued, scored or identified: the Grid sees robots and anonymous counts only.</p></div>
+      <div class="card"><h3><span class="tag" style="background:var(--fault)"></span>Incidents and human recovery</h3><p>A knocked-over robot reports itself; the Grid confirms it and keeps others away. A recovery technician comes only when the operator requests one.</p></div>
+      <div class="card"><h3><span class="tag" style="background:var(--tech)"></span>Accountability</h3><p>The Grid checks that robots follow their instructions, flags the ones that don't, and logs every decision.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap grid2">
+    <div>
+      <h2>Robot intent you can read</h2>
+      <p class="sub" style="margin-bottom:0">A lamp on each robot and a short status label show what it is doing, so you can tell which robot will move. In the simulation these stand in for a display a real robot would need.</p>
+      <ul class="lamps">
+        <li><i style="background:#fff"></i>Moving</li>
+        <li><i style="background:var(--wait)"></i>Waiting / yielding</li>
+        <li><i style="background:var(--fault)"></i>Fault or no signal</li>
+        <li><i style="background:#994ce6"></i>Under operator control</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="images/intent.jpg" alt="Close-up of delivery robots with status labels and state lamps" width="1600" height="900" loading="lazy">
+      <figcaption>Status labels and lamps in Free Roam.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="modes">
+  <div class="wrap">
+    <h2>What you can do</h2>
+    <p class="sub">Walk the street as a pedestrian, switch to the Grid's view of every robot, or run short scripted demonstrations of each protocol.</p>
+    <div class="grid3 modes">
+      <div class="card"><img src="images/grid.jpg" alt="Protocol Grid view with the City Grid Console" loading="lazy"><div><h3>Protocol Grid and Console</h3><p>Press <kbd>Tab</kbd> for what the Grid knows: registered routes, lane status, incidents and recovery. Click a robot to read its report and act as the operator. <kbd>C</kbd> opens the Console.</p></div></div>
+      <div class="card"><img src="images/sandbox.jpg" alt="Free Roam with the Sandbox panel open" loading="lazy"><div><h3>Free Roam and Sandbox</h3><p>Walk the sidewalks in first person, or switch to an overhead map with <kbd>O</kbd>. <kbd>B</kbd> opens the Sandbox: add robots and people (up to 2,000), trigger events, change settings.</p></div></div>
+      <div class="card"><img src="images/tests.jpg" alt="A Protocol Test demonstration in progress" loading="lazy"><div><h3>Protocol Tests</h3><p>Seven demonstrations of 30 seconds or less: narrow-lane conflict, head-on in a lane, shared obstacle report, instruction not followed, robots among people, human report, and robot knockdown with human recovery. Find them under <kbd>B</kbd> → Tests.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="play" id="play">
+  <div class="wrap">
+    <h2>Play the simulation</h2>
+    <p class="sub">It runs entirely in your browser. Nothing to install.</p>
+    <ol class="steps">
+      <li><b>Open it</b>Click <i>Play Simulation</i>. The first load downloads about <span data-size>10 MB</span>; later visits load from your browser's cache.</li>
+      <li><b>Click the view</b>Click once inside the simulation so it receives your keyboard and mouse. Press <kbd>Esc</kbd> to release the mouse.</li>
+      <li><b>Start exploring</b>Press <kbd>H</kbd> for all controls. Try <kbd>Tab</kbd> for the Grid view, or <kbd>B</kbd> → Tests → <i>Narrow lane conflict</i>.</li>
+    </ol>
+    <a class="btn primary" href="play/">▶ Play Simulation</a>
+    <p class="req">Recommended: a recent desktop version of Chrome, Edge, Firefox or Safari on a laptop or desktop with a keyboard and mouse, and 8 GB of RAM or more. Phones are not supported. Large crowds (over about 1,000 people) can slow down in the browser. Prefer a native app? A macOS build for Apple silicon is on the <a href="https://github.com/justbrayan/city-ai-supervisor-grid/releases">releases page</a>.</p>
+  </div>
+</section>
+
+<section id="controls">
+  <div class="wrap grid2" style="align-items:start">
+    <div>
+      <h2>Controls</h2>
+      <p class="sub">The same controls are in the app: press <kbd>H</kbd>.</p>
+    </div>
+    <table class="keys">
+      <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Walk (first person) · pan (overhead map)</td></tr>
+      <tr><td>Mouse</td><td>Look around. Hold the <b>right button</b> to look while a panel is open.</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Run</td></tr>
+      <tr><td><kbd>O</kbd></td><td>First person ⇄ overhead map (scroll to zoom, right-drag to pan)</td></tr>
+      <tr><td><kbd>Tab</kbd></td><td>Free Roam ⇄ Protocol Grid view</td></tr>
+      <tr><td>Click a robot</td><td>In the Grid view: its report and operator actions</td></tr>
+      <tr><td><kbd>B</kbd></td><td>Sandbox: robots, people, events, Protocol Tests, settings</td></tr>
+      <tr><td><kbd>C</kbd></td><td>City Grid Console: incidents, robots, recovery, log, operator</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Grid protocol on / off (compare the street with and without it)</td></tr>
+      <tr><td><kbd>Space</kbd> · <kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd></td><td>Pause · simulation speed</td></tr>
+      <tr><td><kbd>M</kbd> · <kbd>H</kbd> · <kbd>Esc</kbd></td><td>Minimap · controls guide · free the mouse</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt" id="project">
+  <div class="wrap grid2" style="align-items:start">
+    <div>
+      <h2>About the project</h2>
+      <p>A course prototype by a student team at NYU Shanghai, exploring trust between people and autonomous systems that share public space. It asks what happens when delivery robots from competing companies have no shared rules, and whether a neutral coordinating layer can make their behaviour predictable, accountable and understandable.</p>
+      <p><b>This is a simulation, not a deployed system.</b> Meituan (yellow) and Ele.me (blue) appear only as illustrative operators; neither company is involved in or endorses the project. Priority rules and timings are illustrative.</p>
+      <p><a class="btn primary" style="font-size:15px;padding:10px 18px" href="https://github.com/justbrayan/city-ai-supervisor-grid">Source code on GitHub</a></p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Technology</h3>
+      <ul class="plain">
+        <li>Unity 6 (6000.6.11f1), C#; WebGL build for the browser</li>
+        <li>An engine-independent simulation core with headless .NET tests</li>
+        <li>Map: real OpenStreetMap data for about 0.9 × 1 km around West Nanjing Road</li>
+      </ul>
+      <h3>Known limitations</h3>
+      <ul class="plain">
+        <li>Desktop browsers only; needs a keyboard and mouse.</li>
+        <li>The browser version is slower than the desktop app at large crowd sizes.</li>
+        <li>Robot labels can overlap when robots bunch together.</li>
+        <li>There is no pedestrian-facing reporting app; resident reports are filed through the operator.</li>
+      </ul>
+      <h3>Credits</h3>
+      <ul class="plain">
+        <li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
+        <li>Inter font (SIL OFL 1.1) · Tabler Icons (MIT)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Shanghai Trust Protocol · City AI Supervisor Grid · NYU Shanghai course prototype · <a href="https://github.com/justbrayan/city-ai-supervisor-grid">GitHub</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,209 @@
+{
+ "name": "West Nanjing Road, Jing'an District, Shanghai",
+ "source_file": "source/map.osm",
+ "generator": "openstreetmap-cgimap 2.1.1 (2297706 spike-08.openstreetmap.org)",
+ "bounds": {
+  "minlat": 31.22627,
+  "minlon": 121.45227,
+  "maxlat": 31.23502,
+  "maxlon": 121.46169
+ },
+ "bounds_m": {
+  "width": 896.7,
+  "height": 974.0
+ },
+ "projection": {
+  "type": "local equirectangular (tangent plane at bounds centre)",
+  "origin": {
+   "lat": 31.230645,
+   "lon": 121.45698
+  },
+  "units": "metres",
+  "x": "east",
+  "y": "south (screen convention; flip for Unity z-forward/north)",
+  "m_per_deg_lon": 95187.857,
+  "m_per_deg_lat": 111319.491,
+  "earth_radius_m": 6378137.0,
+  "formula": "x = (lon - lon0) * m_per_deg_lon ; y = -(lat - lat0) * m_per_deg_lat"
+ },
+ "licence": {
+  "data": "ODbL 1.0",
+  "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "© OpenStreetMap contributors",
+  "attribution_url": "https://www.openstreetmap.org/copyright",
+  "note": "Derived files are a Derivative Database under ODbL: keep the attribution visible and offer the derived data under ODbL if published."
+ },
+ "counts": {
+  "osm_nodes": 4852,
+  "osm_ways": 605,
+  "osm_relations": 150,
+  "street_segments": 221,
+  "graph_nodes": 199,
+  "buildings": 439,
+  "businesses": 217,
+  "food": 112,
+  "shops": 74,
+  "services": 31,
+  "transit_points": 33,
+  "turn_restrictions": 5
+ },
+ "streets": [
+  {
+   "name": "凤阳路",
+   "name_en": "Fengyang Road",
+   "highway": "tertiary"
+  },
+  {
+   "name": "北京西路",
+   "name_en": "West Beijing Road",
+   "highway": "secondary"
+  },
+  {
+   "name": "升平街",
+   "name_en": "",
+   "highway": "living_street"
+  },
+  {
+   "name": "南京西路",
+   "name_en": "West Nanjing Road",
+   "highway": "secondary"
+  },
+  {
+   "name": "南京西路1081弄",
+   "name_en": "West Nanjing Road 1081 Lane",
+   "highway": "service"
+  },
+  {
+   "name": "南汇路",
+   "name_en": "Nanhui Road",
+   "highway": "residential"
+  },
+  {
+   "name": "吴江路",
+   "name_en": "Wujiang Road",
+   "highway": "unclassified"
+  },
+  {
+   "name": "大沽路",
+   "name_en": "Dagu Road",
+   "highway": "residential"
+  },
+  {
+   "name": "大田路",
+   "name_en": "Datian Road",
+   "highway": "residential"
+  },
+  {
+   "name": "奉贤路",
+   "name_en": "Fengxian Road",
+   "highway": "residential"
+  },
+  {
+   "name": "威海路",
+   "name_en": "Weihai Road",
+   "highway": "residential"
+  },
+  {
+   "name": "延安中路504弄",
+   "name_en": "Lane 504 of Middle Yan'an Road",
+   "highway": "service"
+  },
+  {
+   "name": "延安中路510弄",
+   "name_en": "Lane 510 of Middle Yan'an Road",
+   "highway": "service"
+  },
+  {
+   "name": "泰兴路",
+   "name_en": "Taixing Road",
+   "highway": "residential"
+  },
+  {
+   "name": "泰兴路",
+   "name_en": "Taixing Road",
+   "highway": "unclassified"
+  },
+  {
+   "name": "石门一路",
+   "name_en": "Shimen Road Number One",
+   "highway": "secondary"
+  },
+  {
+   "name": "石门二路",
+   "name_en": "Shimen No. 2 Road",
+   "highway": "secondary"
+  },
+  {
+   "name": "茂名北路",
+   "name_en": "North Maoming Road",
+   "highway": "residential"
+  },
+  {
+   "name": "青海路",
+   "name_en": "Qinghai Road",
+   "highway": "residential"
+  }
+ ],
+ "networks": [
+  {
+   "graph": "car",
+   "edges": 353,
+   "nodes": 189,
+   "components": 6,
+   "largest_component_nodes": 179,
+   "largest_share": 0.947
+  },
+  {
+   "graph": "foot",
+   "edges": 221,
+   "nodes": 199,
+   "components": 5,
+   "largest_component_nodes": 191,
+   "largest_share": 0.96
+  },
+  {
+   "graph": "robot",
+   "edges": 220,
+   "nodes": 198,
+   "components": 5,
+   "largest_component_nodes": 190,
+   "largest_share": 0.96
+  }
+ ],
+ "route_check": {
+  "robot_depots_tested": 132,
+  "pairs": 784,
+  "routable": 739,
+  "routable_share": 0.943,
+  "alternative_tests": 200,
+  "alternative_found": 169,
+  "alternative_share": 0.845
+ },
+ "data_gaps": [
+  "Sidewalks are not mapped as separate ways (0 ways with sidewalk=* or footway=sidewalk). Robot/pedestrian routes follow street centrelines; sidewalk position and width are simulation assumptions.",
+  "No width=* tags on any street; carriageway width is estimated from lanes=* (3.2 m per lane) where present, otherwise unknown.",
+  "Only 7 mapped crossing nodes and 9 traffic-signal nodes; most intersections have no mapped crossings. Crossing at junctions is an assumption.",
+  "Many restaurants/shops have no name (only amenity/shop type). Opening hours, entrances and delivery access are not mapped.",
+  "Building footprints rarely carry names or addresses; building:levels is sparse.",
+  "Bike lanes only as tags on 36 road segments (cycleway=*); no separate cycleway geometry.",
+  "The export includes whole ways that cross the bounding box, so some streets extend outside it (in_bounds=false on those nodes).",
+  "Subway lines are underground (tunnel); they are context only and not part of any surface network.",
+  "Lanes (弄, service=alley) are mapped only partly; many residential lane interiors are missing, so some buildings snap to the nearest street instead of their real entrance."
+ ],
+ "assumptions": {
+  "sidewalk": "streets of class ['primary', 'primary_link', 'residential', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'unclassified'] are assumed to have sidewalks on both sides (estimated widths {'primary': 5.0, 'secondary': 4.5, 'tertiary': 4.0, 'unclassified': 3.5, 'residential': 3.0} m); service/living_street are shared space",
+  "robots": "robots may use foot-accessible ways except steps, private ways and wheelchair=no; on streets they stay on the (assumed) sidewalk, never the carriageway",
+  "cars": "cars use motor-vehicle highway classes; oneway respected; access/motor_vehicle=no respected; turn restrictions exported but not yet applied by the router",
+  "crossing": "pedestrians/robots may cross at any shared graph node (junction); mapped crossing/signal nodes are flagged",
+  "robot_depots": "food businesses and grocery-type shops are candidate robot dispatch points (business type only; no real robot operator data)",
+  "lane_width": "3.2 m per car lane when only lanes=* is known"
+ },
+ "files": [
+  "street-network.json",
+  "pedestrian-network.json",
+  "buildings.json",
+  "businesses.json",
+  "shanghai-map.geojson",
+  "preview-data.js"
+ ]
+}
