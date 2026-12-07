@@ -44,9 +44,9 @@
     var buildUrl = "Build";
     var config = {
       arguments: [],
-      dataUrl: buildUrl + "/WebGL.data.unityweb",
-      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
-      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      dataUrl: buildUrl + "/b793d51630068fba8b9493bc2ed6ae86.data.unityweb",
+      frameworkUrl: buildUrl + "/2f0d15cea17c372b427f0edbc468aea1.framework.js.unityweb",
+      codeUrl: buildUrl + "/ee8073e71bc293181adb2d960fe5e75d.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "ShanghaiTrustProtocol",
@@ -56,7 +56,7 @@
     if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))
       document.querySelector("#ls").textContent = "This simulation needs a keyboard and mouse; it may not work on phones or tablets.";
     var script = document.createElement("script");
-    script.src = buildUrl + "/WebGL.loader.js";
+    script.src = buildUrl + "/2ead3467e67feb6751260560180fa48b.loader.js";
     script.onload = function () {
       createUnityInstance(canvas, config, function (p) { document.querySelector("#fill").style.width = (100 * p) + "%"; })
         .then(function () { document.querySelector("#loading").style.display = "none"; canvas.focus(); })
