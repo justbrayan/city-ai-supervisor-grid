@@ -3,7 +3,7 @@
 **A Unity simulation of competing delivery-robot fleets sharing the sidewalks of West Nanjing Road, Shanghai, coordinated by a
 neutral City AI Supervisor Grid.**
 
-▶ **Play in your browser:** https://justbrayan.github.io/city-ai-supervisor-grid/ (being deployed; the browser build is not live yet) <!--WEBSTATUS-->
+▶ **Play in your browser:** https://justbrayan.github.io/city-ai-supervisor-grid/ (no download; about 10 MB; desktop browser with keyboard and mouse) <!--WEBSTATUS-->
 · **macOS app (Apple silicon):** [Releases](https://github.com/justbrayan/city-ai-supervisor-grid/releases)
 
 ![The Protocol Grid view: every robot's registered route and the City Grid Console](website/images/grid.jpg)
@@ -131,7 +131,8 @@ PROJECT_MEMORY.md, shanghai-trust-protocol.md   design history, decisions and op
 
 ## Known limitations
 
-- Tested on macOS (Apple silicon). Windows and Intel Macs are untested. Phones are not supported.
+- Tested on macOS (Apple silicon): the desktop app, and the browser version in a Chromium-based browser (December 2026).
+  Windows, Intel Macs, Firefox and Safari are untested. Phones are not supported.
 - The browser version is slower than the desktop app with large crowds. The desktop app has occasional frame hitches at
   2,000 people.
 - Robot labels can overlap when robots bunch together.
