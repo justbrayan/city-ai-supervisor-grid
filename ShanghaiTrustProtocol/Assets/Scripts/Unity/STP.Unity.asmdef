@@ -1,0 +1,14 @@
+{
+    "name": "STP.Unity",
+    "rootNamespace": "STP.Unity",
+    "references": ["STP.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

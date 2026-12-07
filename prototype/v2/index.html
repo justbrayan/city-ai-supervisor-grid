@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared Sidewalk Grid · v2 Prototype</title>
+<style>
+:root{--bg:#f3efe6;--ink:#1c2230;--mut:#6b7280;--grid:#0d9488;--red:#dc2626;--amber:#d97706;--card:#fff;--line:#e4ded2}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+.top{position:sticky;top:0;z-index:20;background:#1c2230;color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:16px;margin:0}
+.top .sub{font-size:12px;color:#9ca3af}
+.seg{display:inline-flex;background:#2b3345;border-radius:12px;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;color:#d1d5db;padding:9px 16px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
+.seg button.on{background:#fff;color:#1c2230}
+.seg.light{background:#e6e0d3}.seg.light button{color:var(--ink);padding:7px 12px}.seg.light button.on{box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:#b9b09e}.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.big{padding:11px 16px;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;padding:14px 18px 24px}
+@media(max-width:1150px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);padding:14px}
+.picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+@media(max-width:800px){.picker{grid-template-columns:repeat(2,1fr)}}
+.pick{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit}
+.pick b{display:block;font-size:14px}.pick span{font-size:12px;color:var(--mut)}
+.pick.on{border-color:var(--grid);background:#effaf8}
+.pick.glitch b{color:#b45309}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;background:#1c2230;color:#7ef0d4;padding:7px 10px;border-radius:8px;font-family:ui-monospace,Menlo,monospace}
+.stagewrap{position:relative;margin-top:10px}
+canvas{width:100%;height:auto;display:block;border-radius:12px;background:#ccc;outline:none}
+#banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(92%,820px);padding:12px 16px;border-radius:12px;font-size:16px;font-weight:650;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:3;display:none;gap:10px;align-items:flex-start}
+#banner.show{display:flex}
+#banner.info{background:#1c2230;color:#fff}#banner.ok{background:#0f766e;color:#fff}#banner.warn{background:#f59e0b;color:#1c1300}#banner.danger{background:#dc2626;color:#fff}
+#banner .stepno{font-size:11px;font-weight:700;opacity:.8;white-space:nowrap;margin-top:3px}
+#keys{position:absolute;left:12px;bottom:12px;background:rgba(28,34,48,.85);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;z-index:3}
+#keys kbd{background:#fff;color:#1c2230;border-radius:5px;padding:1px 6px;font-weight:700;font-family:inherit;font-size:12px}
+#toast{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:9px 14px;border-radius:10px;font-weight:600;z-index:4;display:none}
+#toast.show{display:block}
+#trustToast{position:absolute;right:12px;bottom:12px;width:330px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:4;display:none}
+#trustToast.show{display:block}
+.overlay{position:absolute;inset:0;background:rgba(15,20,30,.55);border-radius:12px;z-index:10;display:none;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.phone{width:360px;max-width:94%;max-height:96%;overflow:auto;background:#111827;border-radius:34px;padding:12px}
+.scr{background:#fff;border-radius:24px;padding:16px}
+.scr .hd{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:8px}
+.scr h4{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.line{display:flex;gap:10px;padding:9px 0;border-top:1px solid #eee;font-size:14.5px}
+.line .ic{font-size:18px;width:24px;text-align:center}
+.line b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.act{display:block;width:100%;margin:8px 0;border:0;border-radius:12px;padding:13px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+.a1{background:#e0f2fe;color:#075985}.a2{background:#fef3c7;color:#92400e}.a3{background:#fee2e2;color:#991b1b}
+.act:hover{filter:brightness(.96)}
+.reply{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
+.reply.bad{background:#fef2f2;border-color:#fecaca}
+.receipt{margin-top:10px;background:#1c2230;color:#e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px}
+.receipt b{color:#7ef0d4}
+.close{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:12px;background:#1c2230;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.dlg{background:#fff;border-radius:18px;padding:20px 22px;width:560px;max-width:94%}
+.dlg h3{margin:0 0 8px;font-size:20px}
+.cmpline{background:#f3efe6;border-radius:12px;padding:12px;font-size:15px;margin:10px 0}
+.rate{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.rate button{min-width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:16px;cursor:pointer;padding:0 10px}
+.rate button.on{background:var(--grid);color:#fff;border-color:var(--grid)}
+.side{display:flex;flex-direction:column;gap:14px}
+h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+h3.t{font-size:16px;margin:2px 0 8px}
+.trace{display:flex;gap:3px;margin-bottom:10px}
+.trace div{flex:1;height:7px;border-radius:9px;background:#ece7dc}
+.trace div.done{background:#99d8cf}.trace div.cur{background:var(--grid)}
+.when{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.w-ante{background:#e0ecff;color:#1d4ed8}.w-real{background:#fef3c7;color:#92400e}.w-post{background:#ede9fe;color:#5b21b6}.w-none{background:#fee2e2;color:#991b1b}
+dl{margin:6px 0 0}dt{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:9px}dd{margin:2px 0 0;font-size:13.5px}
+dd.cant{color:#9a3412}dd.can{color:#166534}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:650}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;color:#fff}
+.feed{font-size:12.5px;max-height:200px;overflow:auto}
+.feed div{padding:4px 0;border-bottom:1px solid #f0ece3}.feed .tm{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:6px}
+.feed .warn{color:#b45309}.feed .danger{color:#b91c1c}.feed .ok{color:#0f766e}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--mut)}
+input[type=text],textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;width:100%}
+textarea{min-height:56px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:#f6f3ec;border-radius:10px;padding:8px}.stat b{display:block;font-size:20px}.stat span{font-size:11.5px;color:var(--mut)}
+.foot{padding:0 18px 30px;color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Shared Sidewalk Grid 共享人行道 · v2</h1><div class="sub">Near-future Jing'an, Shanghai · lunch rush · you are a pedestrian</div></div>
+  <div class="seg" id="modeSeg"><button data-m="sandbox" class="on">🧪 Sandbox: pick a scenario</button><button data-m="live">🏙 Live Street: random incidents</button></div>
+  <div class="seg" id="viewSeg"><button data-v="ped" class="on">👤 Pedestrian view</button><button data-v="sup">🛰 City / Fleet view</button></div>
+</div>
+
+<main>
+<section>
+  <div class="card">
+    <div id="sandboxBar">
+      <div class="picker" id="picker"></div>
+      <div class="ctrl">
+        <span class="clock" id="clock">12:03:00</span>
+        <button class="btn pri" id="playBtn">▶ Play</button>
+        <button class="btn" id="pauseBtn">⏸ Pause</button>
+        <button class="btn" id="stepBtn" title="Run until the next turning point, then pause">⏭ Step to next turning point</button>
+        <button class="btn" id="restartBtn">↺ Restart</button>
+        <div class="seg light" id="spdSeg"><button data-x="1" class="on">1×</button><button data-x="2">2×</button></div>
+      </div>
+    </div>
+    <div id="liveBar" class="hidden">
+      <div class="ctrl">
+        <span class="clock" id="clock2">12:03:00</span>
+        <div class="seg light" id="gridSeg"><button data-g="on" class="on">City Grid ON</button><button data-g="off">City Grid OFF</button></div>
+        <button class="btn pri" id="lPlay">⏸ Pause</button>
+        <button class="btn" id="nextInc">⚡ Trigger an incident now</button>
+        <span class="small" id="nextInfo"></span>
+      </div>
+    </div>
+
+    <div class="stagewrap" id="stage">
+      <div id="banner"><span id="bannerTxt"></span><span class="stepno" id="stepNo"></span></div>
+      <canvas id="cv" width="1280" height="720" tabindex="0" aria-label="Top-down Shanghai sidewalk simulation. Use WASD or arrow keys to walk, E to scan a robot's QR code."></canvas>
+      <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows to walk · click the ground to walk there · click a robot or press <kbd>E</kbd> nearby to scan its QR</div>
+      <div id="toast"></div>
+      <div id="trustToast"></div>
+      <div class="overlay" id="qrOv"><div class="phone"><div class="scr" id="qr"></div></div></div>
+      <div class="overlay" id="dlgOv"><div class="dlg" id="dlg"></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Compare your runs</h2>
+    <table id="cmp"></table>
+    <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:12px;align-items:start">
+      <input type="text" id="tester" placeholder="Tester ID (e.g. T2)">
+      <textarea id="notes" placeholder="Observer notes: what did they try first? what did they say aloud?"></textarea>
+      <div style="display:flex;flex-direction:column;gap:6px"><button class="btn pri" id="saveRun">Save to test log</button><button class="btn" id="copyLog">Copy log</button></div>
+    </div>
+    <div class="small" id="logCount" style="margin-top:6px">0 sessions saved in this tab.</div>
+  </div>
+</section>
+
+<aside class="side">
+  <div class="card">
+    <h2>Turning point inspector</h2>
+    <div class="trace" id="trace"></div>
+    <div id="insp"></div>
+  </div>
+  <div class="card" id="supCard">
+    <h2>City Grid console</h2>
+    <div id="fleet"></div>
+    <div id="arb" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="liveCard">
+    <h2>Live street stats</h2>
+    <div class="stat"><div><b id="sInc">0</b><span>incidents</span></div><div><b id="sRep">0</b><span>your reports</span></div><div><b id="sRamp">0 s</b><span>avg ramp blocked</span></div></div>
+  </div>
+  <div class="card">
+    <h2 id="feedTitle">What's happening</h2>
+    <div class="feed" id="feed"></div>
+  </div>
+</aside>
+</main>
+<div class="foot">Precedents adapted: Open Mobility Foundation MDS, FAA UTM / EU U-space, Shenzhen SILAS, Meituan drone route management, Shanghai community grid management (网格化管理) and the 12345 citizen hotline. All companies, robots and incidents are fictional. v2 · revised after user test #1 · NYU Shanghai Design Thinking, Nov 2026.</div>
+
+<script>
+const W=1280,H=720;const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+(function(){const r=Math.min(2,window.devicePixelRatio||1);cv.width=W*r;cv.height=H*r;ctx.setTransform(r,0,0,r,0,0);})();
+const DPR=Math.min(2,window.devicePixelRatio||1);
+const COL={A:'#2563eb',B:'#ea7a12',C:'#16a34a'},CO={A:'Company A',B:'Company B',C:'Company C'};
+const PILLC={green:'#16a34a',teal:'#0d9488',amber:'#d97706',red:'#dc2626',purple:'#7c3aed',grey:'#475569'};
+const RAMP={x:860,y:345};const LANE=315;
+
+let mode='sandbox',view='ped',scnKey='base',gridLive=true,paused=true,stepMode=false,speed=1,modal=null;
+let simT=0,robots=[],npcs=[],player,I=null,incNo=103,liveNext=4,pulses=[],feed=[],results={},liveStats={n:0,rep:0,ramp:[]},liveRatings=[],testLog=[],keys={},walkTo=null;
+let cam={z:1,zt:1,cx:W/2,cy:H/2,fx:W/2,fy:H/2,hold:0};
+const BASE=12*3600+3*60;
+function clock(t){const s=Math.floor(BASE+t);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+
+/* ---------- entities ---------- */
+function addRobot(name,co,x,y,cargo){const r={kind:'robot',name,co,col:COL[co],x,y,path:[],speed:85,status:'ok',pill:null,ov:null,h:Math.PI,cargo,fy:0};robots.push(r);return r;}
+function addNpc(kind,x,y,o){const n=Object.assign({kind,x,y,path:[],speed:45,pill:null,state:'go'},o||{});npcs.push(n);return n;}
+function kill(e){if(!e)return;robots=robots.filter(r=>r!==e);npcs=npcs.filter(n=>n!==e);}
+function go(e,pts,sp){e.path=pts.map(p=>({x:p[0],y:p[1]}));if(sp)e.speed=sp;}
+function idle(e){return !e||!e.path.length;}
+function step(e,dt){if(!e.path.length)return;const p=e.path[0],dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy),s=e.speed*dt;if(d<=s){e.x=p.x;e.y=p.y;e.path.shift();}else{e.x+=dx/d*s;e.y+=dy/d*s;e.h=Math.atan2(dy,dx);}}
+function pill(e,t,c){e.pill=t?[t,c||'grey']:null;}
+function gridOn(){return I?I.sc.grid:(mode==='live'?gridLive:true);}
+function humans(){return [player,...npcs.filter(n=>n.kind!=='worker')];}
+function updRobot(r,dt){
+ if(r.yieldT>0){r.yieldT-=dt;r.ov=['YIELDING TO YOU','teal'];return;}
+ if(r.status==='disc'){r.ov=null;return;}
+ if(!r.path.length){r.ov=null;return;}
+ if(r.status!=='manual'){
+  const p=r.path[0],a=Math.atan2(p.y-r.y,p.x-r.x),c=Math.cos(a),s=Math.sin(a);
+  for(const h of humans()){const dx=h.x-r.x,dy=h.y-r.y,d=Math.hypot(dx,dy);if(d<80&&dx*c+dy*s>d*0.3){r.ov=gridOn()?['YIELDING TO PEDESTRIAN','teal']:['OBSTACLE: STOPPED','amber'];return;}}
+ }
+ r.ov=null;step(r,dt);
+}
+function walkable(x,y){const r=14;if(x<r||x>W-r)return false;
+ const top=y>=150+r&&y<=356;const bikes=x>470-r&&x<760+r&&y>158-r&&y<262+r;const cross=x>=822&&x<=898&&y>=330&&y<=612;const bot=y>=606&&y<=H-r;
+ return (top&&!bikes)||cross||bot;}
+function updPlayer(dt){
+ let vx=0,vy=0;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;
+ if(vx||vy)walkTo=null;else if(walkTo){const dx=walkTo.x-player.x,dy=walkTo.y-player.y,d=Math.hypot(dx,dy);if(d<4)walkTo=null;else{vx=dx/d;vy=dy/d;}}
+ if(!vx&&!vy)return;const n=Math.hypot(vx,vy),sp=170*dt;const nx=player.x+vx/n*sp,ny=player.y+vy/n*sp;
+ const ox=player.x,oy=player.y;
+ if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny;
+ if(player.x===ox&&player.y===oy&&walkTo)walkTo=null;
+ for(const r of robots){const dx=player.x-r.x,dy=player.y-r.y,d=Math.hypot(dx,dy),m=16+26;if(d<m&&d>0.01){const px=r.x+dx/d*m,py=r.y+dy/d*m;if(walkable(px,py)){player.x=px;player.y=py;}else{player.x=ox;player.y=oy;}}}
+}
+
+/* ---------- feed / banner / focus ---------- */
+function log(msg,kind){feed.push({t:simT,msg,kind:kind||''});renderFeed();}
+function banner(kind,txt){if(!txt){$('banner').classList.remove('show');return;}$('banner').className='show '+kind;$('bannerTxt').textContent=txt;}
+function focus(x,y,zoom){pulses.push({x,y,t:0});if(zoom!==false){cam.fx=x;cam.fy=y;cam.zt=1.22;cam.hold=2.6;}}
+let toastTO;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>$('toast').classList.remove('show'),2600);}
+
+/* ---------- scenario scripts ---------- */
+function oscillate(A,B){const ph=I.bt%3;
+ if(ph<0.6){A.x=740+ph/0.6*14;B.x=862-ph/0.6*14;pill(A,'ADVANCING…','amber');pill(B,'ADVANCING…','amber');}
+ else if(ph<1.8){pill(A,'DEADLOCK: FROZEN','red');pill(B,'DEADLOCK: FROZEN','red');}
+ else{const k=(ph-1.8)/1.2;A.x=754-k*14;B.x=848+k*14;pill(A,'RETRYING…','amber');pill(B,'RETRYING…','amber');}}
+function regBeats(){return[
+ {title:'The trip is registered',bk:'ok',bt:'Before leaving, Robot A registers its route with the City Grid. Robot B tried to reserve this sidewalk 40 minutes early, and the Grid ignored that: no early reservations.',
+  who:'The City Grid checks every route. Companies can only submit routes.',rule:'You can only claim a stretch of sidewalk if you\'ll be there within 3 minutes and you\'re already on your way. Early "reservations" expire.',when:'ante',cant:'Companies can\'t reserve sidewalks in advance to win priority.',can:'Company A still uses its own navigation AI. Only the route and timing are shared.',fail:'If the Grid is unreachable, a robot may only creep along at 3 km/h and must give way to everything.',ped:'Robot A\'s screen shows "Route registered ✓".',
+  enter(){const A=I.a.A=addRobot('A-17','A',150,170,'hot noodles');const B=I.a.B=addRobot('B-04','B',1330,LANE,'bubble tea');pill(A,'ROUTE REGISTERED ✓','green');pill(B,'ROUTE REGISTERED ✓','green');I.f.routes=1;go(A,[[150,LANE],[470,LANE]]);go(B,[[1000,LANE]]);log('Robot A-17 registered its route (noodles → Building 7)','ok');log('Robot B-04\'s early reservation was ignored (anti-hoarding)','warn');},
+  done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'The Grid spots a conflict',bk:'warn',bt:'City Grid: these two robots would meet where the sidewalk is too narrow for both.',
+  who:'The City Grid\'s conflict detector, using registered routes and live robot positions.',rule:'Two routes overlap on a stretch narrower than two robots (1.6 m because of parked bikes), so the Grid must decide who goes first.',when:'real',cant:'Neither robot may enter the narrow stretch until the Grid decides (under 1 second).',can:'The Grid can tell a robot to pull over, wait, or take a detour.',fail:'A robot that doesn\'t answer within 2 seconds is treated as broken (see Scenario 3).',ped:'Both screens say "Waiting for Grid", so the stop is never a mystery.',
+  enter(){pill(I.a.A,'WAITING FOR GRID','amber');pill(I.a.B,'WAITING FOR GRID','amber');I.f.zone='amber';focus(640,LANE);log('Conflict spotted on the narrow stretch','warn');},done:()=>I.bt>2.5},
+];}
+const SC={
+base:{name:'1 · Baseline: no protocol',short:'Two companies, no shared rules. Deadlock on the curb ramp.',grid:false,
+ receipt:()=>'No city record. Company A and Company B each blame the other.',
+ beats:[
+ {title:'Two robots, two secret plans',bk:'info',bt:'Robot A (Company A) and Robot B (Company B) are heading toward each other. Neither can see the other\'s plan.',
+  who:'Each company\'s own navigation AI, separately.',rule:'Each company follows its own private rules.',when:'none',cant:'Nobody outside each company knows the plan.',can:'Robots can go anywhere, anytime.',fail:'There\'s no shared system, so nothing to fall back on.',ped:'Two robots. No idea where they\'re going.',
+  enter(){const A=I.a.A=addRobot('A-17','A',150,170,'hot noodles');const B=I.a.B=addRobot('B-04','B',1330,LANE,'bubble tea');go(A,[[150,LANE],[740,LANE]]);go(B,[[862,LANE]]);log('Robots A-17 and B-04 set off. Routes not shared.');},
+  done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'Both robots stop',bk:'warn',bt:'Both robots see "something in the way" and stop. Neither knows who should go first.',
+  who:'Each robot alone. Each one only sees an obstacle.',rule:'Company A: stop if something is within 2 m. Company B: the same. Neither knows what the other plans to do.',when:'real',cant:'Robots are limited only by their own company\'s safety rule.',can:'Both robots keep trying to reach their own goal.',fail:'Two private rule sets clash, and nobody referees.',ped:'Two robots stop for no visible reason.',
+  enter(){pill(I.a.A,'OBSTACLE: STOPPED','amber');pill(I.a.B,'OBSTACLE: STOPPED','amber');I.f.zone='red';I.f.ramp=1;focus(800,LANE);},done:()=>I.bt>2.5},
+ {title:'Deadlock on the curb ramp',bk:'danger',bt:'Deadlock: both robots retry at the same moment, freeze, and retry again. Robot B is parked on the curb ramp.',
+  who:'Still nobody. Each robot retries on its own timer.',rule:'Both companies use "wait 3 s, then try again", so the robots move together and freeze together.',when:'real',cant:'The wheelchair user can\'t get up the ramp.',can:'The robots can retry forever.',fail:'Deadlock. Each robot is "safe" on its own, but together they block the sidewalk.',ped:'A robot jittering on the ramp. Its QR code only opens an app download page.',
+  enter(){const w=I.a.W=addNpc('wheel',860,760,{speed:40});go(w,[[860,402]]);log('A wheelchair user is crossing toward the curb ramp');},
+  tick(){oscillate(I.a.A,I.a.B);const w=I.a.W;if(idle(w)&&w.state!=='wait'){w.state='wait';pill(w,'WAITING: RAMP BLOCKED','red');focus(860,400);log('Wheelchair user stuck in the road below the ramp','danger');}},
+  done:()=>I.bt>14},
+ {title:'Nobody is in charge',bk:'danger',bt:'The wheelchair user gives up and rides in the bike lane to look for another ramp. Nobody is responsible.',
+  who:'Nobody. Each company\'s remote team assumes the other robot should move.',rule:'No shared rule. The only way to complain is the 12345 city hotline or social media, afterward.',when:'post',cant:'Pedestrians and the wheelchair user have no way to act.',can:'The robots keep retrying.',fail:'Company A blames Company B, and Company B blames Company A. No neutral record exists.',ped:'Frozen robots and nobody to ask.',
+  enter(){const w=I.a.W;w.state='gone';pill(w,'FORCED INTO BIKE LANE','red');go(w,[[860,385],[-60,385]],55);log('Wheelchair user forced into the bike lane','danger');},
+  tick(){oscillate(I.a.A,I.a.B);},done:()=>I.bt>7},
+ {title:'75 seconds later, Company B steps in',bk:'info',bt:'⏩ 75 seconds later: Company B\'s remote operator finally backs Robot B up.',
+  who:'A Company B employee, after a customer complained the drinks were late.',rule:'Company B\'s private policy.',when:'post',cant:'',can:'Company B moves only its own robot. Nothing is shared with Company A or the city.',fail:'The cause is still disputed.',ped:'One robot suddenly backs off, with no explanation.',
+  enter(){I.m.extra=75;pill(I.a.B,'REMOTE OPERATOR','purple');pill(I.a.A,'WAITING','amber');go(I.a.B,[[980,LANE],[980,232]]);log('[75 s later] Company B operator takes control of B-04');},done:()=>idle(I.a.B)},
+ {title:'Late delivery, no record',bk:'info',bt:'Robot A delivers late. No record exists that anyone could check.',
+  who:'Company A\'s AI resumes.',rule:'Private rules only.',when:'none',cant:'',can:'',fail:'No incident record exists for a pedestrian or the city to check.',ped:'Nothing to report and no one to report to.',
+  enter(){I.f.ramp=0;I.f.zone=null;pill(I.a.A,null);go(I.a.A,[[1170,LANE],[1170,165]]);},
+  tick(){if(I.a.A.x>1010&&!I.f.bgo){I.f.bgo=1;pill(I.a.B,null);go(I.a.B,[[980,LANE],[345,LANE],[345,165]]);}if(idle(I.a.A)&&!I.f.dl){I.f.dl=1;pill(I.a.A,'DELIVERED (LATE)','grey');}},
+  done:()=>I.f.dl&&I.bt>2},
+ ]},
+proto:{name:'2 · Protocol active',short:'Route registered first, fair priority, people always first.',grid:true,
+ receipt:()=>`Logged to City Grid • Incident #${I.no} • No fault: everyone followed the rules`,
+ beats:[...regBeats(),
+ {title:'The Grid decides who pulls over',bk:'ok',bt:'Robot B pulls into the bay: it has space right there and its drinks can wait. Booking first doesn\'t earn priority.',
+  who:'The City Grid, using a public formula. Neither company can override it.',rule:'Whoever can pull over most easily does so. Points come from nearby pull-over space, how long the food can wait, and how often each company has already had priority today. Booking time doesn\'t count.',when:'real',cant:'Robot B can\'t enter the narrow stretch until Robot A is through.',can:'Robot A goes first, slowly. Company B earns a credit for yielding.',fail:'If a company disagrees, the decision still stands now and the appeal is handled afterward from the log.',ped:'Robot B\'s screen: "Yielding to Robot A". Robot A\'s: "Priority granted".',
+  enter(){I.f.arb=1;const A=I.a.A,B=I.a.B;B.status='yield';pill(B,'YIELDING TO ROBOT A','teal');pill(A,'PRIORITY GRANTED','green');go(B,[[980,232]]);go(A,[[760,LANE]]);log('Grid: B-04 pulls over, A-17 goes first','ok');},
+  done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'People always go first',bk:'ok',bt:'City rule: robots keep clear of the curb ramp while someone is using it. People never have to wait for robots.',
+  who:'A fixed city rule that no company can negotiate.',rule:'Robots stay 3 m back from curb ramps and crosswalks whenever a person is within 10 m. People are never scored and never queued.',when:'real',cant:'Both robots have to wait outside the green circle.',can:'The wheelchair user gets the ramp straight away, without asking.',fail:'A robot that doesn\'t wait is flagged immediately and its company is penalized.',ped:'Both screens: "Holding for pedestrian".',
+  enter(){I.f.keep=1;I.f.zone=null;const A=I.a.A;A.status='hold';pill(A,'HOLDING FOR PEDESTRIAN','amber');pill(I.a.B,'WAITING IN BAY','teal');const w=I.a.W=addNpc('wheel',860,760,{speed:42});go(w,[[860,330],[860,165]]);focus(860,360);log('Keep-clear zone on: wheelchair user crossing','ok');},
+  done:()=>idle(I.a.W)},
+ {title:'Everyone moves on',bk:'ok',bt:'The ramp is clear. Robot A delivers on time, and Robot B continues 4 seconds behind its own plan.',
+  who:'The Grid lifts the hold. Each company\'s AI takes over again.',rule:'The hold lifts automatically 2 s after the ramp is clear.',when:'post',cant:'Companies can\'t edit or delete the record.',can:'Anyone can look up the incident by its number.',fail:'Appeals are decided from the logged scores.',ped:'Screens go back to "On route".',
+  enter(){I.f.keep=0;kill(I.a.W);const A=I.a.A;A.status='ok';pill(A,'ON ROUTE','green');go(A,[[1170,LANE],[1170,165]]);},
+  tick(){const A=I.a.A,B=I.a.B;if(A.x>1010&&!I.f.bgo){I.f.bgo=1;B.status='ok';pill(B,'ON ROUTE','green');go(B,[[980,LANE],[345,LANE],[345,165]]);}if(idle(A)&&!I.f.dl){I.f.dl=1;pill(A,'DELIVERED ON TIME','green');log('A-17 delivered on time','ok');}},
+  done:()=>I.f.dl&&I.bt>2},
+ ]},
+disc:{name:'3 · Glitch: curb-ramp disconnect',short:'Robot B loses signal on the ramp. You fix it with the QR code.',grid:true,glitch:1,
+ receipt:()=>`Logged to City Grid • Incident #${I.no} • Company B responsible (robot lost connection on a curb ramp)`,
+ beats:[...regBeats(),
+ {title:'Robot B freezes on the curb ramp',bk:'danger',bt:'⚠ Robot B froze on the curb ramp. Walk over and press E to scan its QR code, or click the robot.',
+  who:'Nobody can steer Robot B remotely, so control has to pass to people.',rule:'A robot that loses its connection counts as broken. The Grid flags it, warns nearby robots, lets pedestrians report it, and calls a human automatically after 45 s.',when:'real',cant:'Robot A must wait. Robot B can\'t be steered.',can:'Any pedestrian can report it through the QR code. Each report is time-stamped.',fail:'Remote nudge → nearby robot relays the message → a city worker comes in person.',ped:'Scan Robot B: see why it stopped and choose what to do.',
+  enter(){const A=I.a.A,B=I.a.B;go(B,[[862,322]]);go(A,[[740,LANE]]);A.status='hold';pill(A,'HOLDING: PATH BLOCKED','amber');pill(B,'ON ROUTE','green');log('Grid told B-04 to pull over, but got no answer','warn');},
+  tick(dt){const B=I.a.B;
+   if(idle(B)&&B.status!=='disc'&&!I.f.discT0){B.status='disc';pill(B,'FROZEN: LOST SIGNAL','red');I.f.ramp=1;I.f.zone='ramp';I.f.discT0=simT;focus(862,330);banner('danger',this.bt);log('B-04 lost its connection and froze on the curb ramp','danger');const w=I.a.W=addNpc('wheel',860,760,{speed:40});go(w,[[860,402]]);}
+   const w=I.a.W;if(w&&idle(w)&&w.state==='go'&&!I.f.cleared){w.state='wait';pill(w,'WAITING: RAMP BLOCKED','red');}
+   if(I.f.discT0&&!I.f.help&&simT-I.f.discT0>45){log('Nobody reported it. The Grid is calling a city worker automatically','warn');dispatch();}
+   if(I.f.remoteT!=null&&!I.f.help){I.f.remoteT-=dt;banner('warn',`City Grid is trying to reach Robot B remotely… ${Math.ceil(I.f.remoteT)} s`);if(I.f.remoteT<=0){log('No answer from B-04. Sending a city worker','danger');dispatch();}}
+   const K=I.a.K;if(K&&idle(K)&&!I.f.push){I.f.push=1;B.status='manual';pill(B,'BEING MOVED BY CITY WORKER','purple');pill(K,'MOVING ROBOT OFF RAMP','purple');go(B,[[980,LANE],[980,232]],45);go(K,[[1020,335],[1030,262]],45);banner('ok','The city worker uses Robot B\'s manual release and pushes it into the bay.');}
+   if(I.f.push&&idle(B)&&!I.f.cleared){I.f.cleared=1;pill(B,'OUT OF SERVICE','red');}
+  },
+  done:()=>!!I.f.cleared},
+ {title:'Ramp clear, everyone moves',bk:'ok',bt:'The ramp is clear. The wheelchair user goes first, then Robot A continues.',
+  who:'The Grid releases Robot A once the wheelchair user is through.',rule:'The green keep-clear circle stays on until the ramp user reaches the sidewalk.',when:'post',cant:'Robot B stays out of service until Company B files a fault report (due within 24 h).',can:'The person who reported gets a receipt showing who is responsible.',fail:'If Company B has repeated faults, its city license is reviewed.',ped:'Your phone shows a resolved incident receipt.',
+  enter(){I.f.ramp=0;I.f.zone=null;I.f.keep=1;I.f.clearT=simT-I.f.discT0;const w=I.a.W;w.state='go';pill(w,null);go(w,[[860,330],[860,165]]);go(I.a.K,[[1330,LANE]],70);pill(I.a.K,null);log('Ramp cleared '+Math.round(I.f.clearT)+' s after the robot froze','ok');},
+  tick(){const A=I.a.A,w=I.a.W;if(!I.f.ago&&w.y<300){I.f.ago=1;I.f.keep=0;A.status='ok';pill(A,'ON ROUTE','green');go(A,[[1170,LANE],[1170,165]]);}if(I.f.ago&&idle(A)&&!I.f.dl){I.f.dl=1;pill(A,'DELIVERED','green');}},
+  done:()=>I.f.dl&&I.bt>1.5},
+ ]},
+cluster:{name:'4 · Glitch: robot cluster',short:'A road closure sends 4 robots into one narrow stretch at once.',grid:true,glitch:1,
+ receipt:()=>`Logged to City Grid • Incident #${I.no} • Rerouting apps of Companies A, B and C flagged: they must check sidewalk space before rerouting`,
+ beats:[
+ {title:'Four robots reroute at once',bk:'danger',bt:'⚠ A road closure makes four delivery apps reroute onto this narrow storefront stretch at the same moment.',
+  who:'Each company\'s rerouting AI, separately and all at once.',rule:'Each app picks the shortest detour, and they all pick the same one.',when:'real',cant:'',can:'',fail:'Robots meet nose to nose. Nobody can pass, people included.',ped:'A wall of robots outside the storefronts.',
+  enter(){const a=I.a;a.R1=addRobot('A-21','A',-40,LANE,'dumplings');a.R2=addRobot('A-33','A',-150,LANE,'rice bowl');a.R3=addRobot('C-02','C',1330,LANE,'groceries');a.R4=addRobot('B-09','B',1440,LANE,'coffee');go(a.R1,[[600,LANE]]);go(a.R2,[[490,LANE]]);go(a.R3,[[700,LANE]]);go(a.R4,[[810,LANE]]);log('Road closure: 4 robots reroute onto the storefront stretch','danger');},
+  tick(){const a=I.a;if(!I.f.jam&&[a.R1,a.R2,a.R3,a.R4].every(idle)){I.f.jam=1;I.f.jamT=simT;I.f.zone='jam';pill(a.R1,'JAMMED','red');pill(a.R3,'JAMMED','red');pill(a.R2,'STUCK BEHIND','amber');pill(a.R4,'STUCK BEHIND','amber');focus(650,LANE);}},
+  done:()=>I.f.jam&&simT-I.f.jamT>3},
+ {title:'The Grid takes over: one direction at a time',bk:'ok',bt:'City Grid rule: at most 2 robots in a narrow stretch, all moving the same way. The rest wait in a bay or take a detour.',
+  who:'The City Grid. The companies\' rerouting apps are paused for this stretch.',rule:'Capacity limit: 2 robots per narrow stretch, one direction at a time. The robot nearest a bay backs out, and the last in line detours across the street.',when:'real',cant:'No company may send more robots in until the stretch is clear.',can:'The Grid can order a robot to back up, wait, or detour.',fail:'Any robot that ignores the order is treated like Scenario 3: flagged, and a human is called.',ped:'Clear signs on each robot. People walking through still go first.',
+  enter(){const a=I.a;I.f.arb=2;pill(a.R4,'DETOUR VIA CROSSWALK','teal');go(a.R4,[[880,335],[880,645],[-60,645]]);log('Grid caps the stretch at 2 robots, one direction','ok');},
+  tick(){const a=I.a;
+   if(I.bt>1.2&&!I.f.r3){I.f.r3=1;pill(a.R3,'BACKING OUT TO BAY','teal');go(a.R3,[[980,LANE],[980,232]]);}
+   if(I.f.r3&&a.R3.x>770&&I.f.jam){I.f.jam=0;I.f.zone=null;pill(a.R1,'PRIORITY GRANTED','green');pill(a.R2,'PRIORITY GRANTED','green');go(a.R1,[[1340,LANE]]);go(a.R2,[[1340,LANE]]);}},
+  done:()=>{const a=I.a;return I.f.r3&&!I.f.jam&&idle(a.R1)&&idle(a.R2)&&idle(a.R4)&&idle(a.R3);}},
+ {title:'Now the other direction',bk:'ok',bt:'The stretch is clear, so Robot C-02 leaves the bay and goes the other way.',
+  who:'The City Grid hands control back to the companies.',rule:'The stretch reopens. Rerouting apps must check sidewalk space with the Grid before choosing a detour.',when:'post',cant:'Companies whose apps caused the cluster lose priority credits.',can:'Anyone can look up the incident by its number.',fail:'',ped:'Screens go back to "On route".',
+  enter(){const a=I.a;kill(a.R1);kill(a.R2);kill(a.R4);pill(a.R3,'PRIORITY GRANTED','green');go(a.R3,[[980,LANE],[-60,LANE]]);},
+  done:()=>idle(I.a.R3)},
+ ]},
+pedrow:{name:'Pedestrian right of way',short:'',grid:true,live:1,
+ receipt:()=>`Logged to City Grid • Incident #${I.no} • No fault: the robot gave way`,
+ beats:[
+ {title:'A robot and a pedestrian meet at the ramp',bk:'warn',bt:'An older pedestrian is crossing toward the curb ramp just as Robot B-12 arrives.',
+  who:'The City Grid\'s fixed pedestrian-first rule.',rule:'Robots stay 3 m back from the ramp while a person is within 10 m.',when:'real',cant:'The robot can\'t enter the green circle.',can:'The pedestrian crosses at their own pace.',fail:'If the robot ignores the rule, it is flagged and a human is called.',ped:'The robot\'s screen: "Holding for pedestrian".',
+  enter(){const a=I.a;a.R=addRobot('B-12','B',1330,LANE,'noodles');go(a.R,[[975,LANE]]);a.E=addNpc('elder',860,760,{speed:32});go(a.E,[[860,330],[860,165]]);},
+  done:()=>idle(I.a.R)},
+ {title:'People go first',bk:'ok',bt:'Robot B-12 waits outside the green circle until the pedestrian is through.',
+  who:'The City Grid\'s fixed rule.',rule:'People are never scored or queued.',when:'real',cant:'Robot holds.',can:'Pedestrian crosses.',fail:'',ped:'"Holding for pedestrian".',
+  enter(){I.f.keep=1;pill(I.a.R,'HOLDING FOR PEDESTRIAN','amber');focus(860,345,false);},done:()=>I.a.E.y<230},
+ {title:'Robot continues',bk:'ok',bt:'The pedestrian is through. The robot continues.',who:'Grid lifts hold.',rule:'',when:'post',cant:'',can:'',fail:'',ped:'',
+  enter(){I.f.keep=0;pill(I.a.R,'ON ROUTE','green');go(I.a.R,[[-60,LANE]]);},done:()=>idle(I.a.R)},
+ ]},
+};
+
+function dispatch(){if(I.f.help)return;I.f.help=1;I.f.remoteT=null;const K=I.a.K=addNpc('worker',1330,LANE+8,{speed:95});pill(K,'CITY WORKER ON THE WAY','purple');go(K,[[905,325]]);banner('warn','A city grid worker (网格员) is on the way. Your report is logged and time-stamped.');log('City grid worker dispatched','warn');}
+
+/* ---------- incident engine ---------- */
+function startIncident(key){
+ if(I)abortIncident();
+ I={key,sc:SC[key],i:-1,bt:0,f:{},m:{ramp:0,wait:0,jam:0,extra:0},a:{},no:++incNo,t0:simT};
+ log(`— ${SC[key].name.replace(/^\d · /,'')} —`);nextBeat();
+}
+function abortIncident(){Object.values(I.a).forEach(kill);I=null;banner();}
+function nextBeat(){
+ I.i++;I.bt=0;const b=I.sc.beats[I.i];
+ if(!b){endIncident();return;}
+ b.enter&&b.enter.call(b);
+ if(b.bt&&!(I.key==='disc'&&I.i===2))banner(b.bk,b.bt);
+ if(I.key==='disc'&&I.i===2)banner('info','Robot B is heading for the curb ramp…');
+ $('stepNo').textContent=`Turning point ${I.i+1} of ${I.sc.beats.length}`;
+ renderInspector();
+ if(stepMode&&mode==='sandbox'){paused=true;updBtns();}
+}
+function endIncident(){
+ const k=I.key,m=I.m;const res={ramp:Math.round(m.ramp+m.extra),wait:Math.round(m.wait),jam:Math.round(m.jam),receipt:I.sc.receipt(),reported:I.f.repT!=null?Math.round(I.f.repT-(I.f.discT0||I.t0)):null};
+ res.outcome=k==='base'?'Wheelchair user gave up (bike lane)':k==='proto'?'Wheelchair user passed, no wait':k==='disc'?`Wheelchair user waited ${res.wait} s`:k==='cluster'?`Stretch jammed ${res.jam} s`:'Pedestrian passed first';
+ res.recourse=k==='base'?'None: app download page':k==='disc'?(res.reported!=null?`You reported after ${res.reported} s`:'Nobody reported: auto at 45 s'):'Not needed';
+ const line=cmpLine(k,res);res.line=line;
+ if(SC[k].live){}else results[k]=Object.assign(results[k]||{},res);
+ log('📋 '+res.receipt,'ok');banner('ok','📋 '+res.receipt);
+ Object.values(I.a).forEach(kill);
+ const sc=I.sc;I=null;$('stepNo').textContent='';
+ renderCompare();renderInspector();
+ if(mode==='sandbox'){paused=true;updBtns();showTrust(k,res);}
+ else{liveStats.n++;if(k!=='pedrow'&&k!=='cluster')liveStats.ramp.push(res.ramp);renderLive();showTrustToast(k,res);liveNext=simT+8+Math.random()*8;}
+}
+function cmpLine(k,res){
+ const b=results.base?results.base.ramp:95;
+ if(k==='base')return `Ramp blocked for <b>${res.ramp} s</b> and the wheelchair user gave up. With the protocol (Scenario 2): <b>0 s</b>.`;
+ if(k==='proto')return `Wheelchair user waited <b>0 s</b> with the protocol, vs. <b>${b} s</b> of blocked ramp and a bike-lane detour without it.`;
+ if(k==='disc')return `Ramp blocked <b>${res.ramp} s</b> · wheelchair user waited <b>${res.wait} s</b>. ${res.reported!=null?`Your report came ${res.reported} s after the freeze.`:'Nobody reported, so the Grid called a worker by itself after 45 s.'} Without any protocol: <b>~${b} s</b> and no one to call.`;
+ if(k==='cluster')return `Stretch jammed for <b>${res.jam} s</b>. Without the Grid, four companies untangle it by hand (estimated <b>~2 min</b>).`;
+ return 'The pedestrian waited <b>0 s</b>. The robot gave way.';
+}
+function update(dt){
+ simT+=dt;
+ if(I){I.bt+=dt;const b=I.sc.beats[I.i];if(b){b.tick&&b.tick.call(b,dt);if(I&&b.done&&b.done())nextBeat();}
+  if(I){if(I.f.ramp)I.m.ramp+=dt;if(I.f.jam)I.m.jam+=dt;if(I.a.W&&I.a.W.state==='wait')I.m.wait+=dt;}}
+ robots.forEach(r=>updRobot(r,dt));npcs.forEach(n=>step(n,dt));updPlayer(dt);
+ // ambient
+ const cw=[...robots,...humans()].some(e=>e.x>812&&e.x<908&&e.y>360&&e.y<602);
+ amb.cars.forEach(c=>{const ahead=c.v>0?(c.x+30<815&&c.x+30>740):(c.x-30>905&&c.x-30<980);if(!(cw&&ahead))c.x+=c.v*dt;if(c.x>1360)c.x=-80;if(c.x<-80)c.x=1360;});
+ const bk=amb.bike;bk.x+=bk.v*dt;if(bk.x>1320)bk.x=-40;
+ amb.walk.forEach(w=>{w.x+=w.v*dt;if(w.x>1300)w.x=-20;if(w.x<-20)w.x=1300;});
+ if(mode==='live'){
+  amb.botT-=dt;if(amb.botT<=0){amb.botT=9+Math.random()*7;const co='ABC'[Math.floor(Math.random()*3)],l=Math.random()<.5;const r=addRobot(co+'-'+(40+Math.floor(Math.random()*59)),co,l?-40:1320,645,'lunch');r.amb=1;go(r,[[l?1330:-50,645]]);}
+  robots.filter(r=>r.amb&&idle(r)).forEach(kill);
+  if(!I&&simT>liveNext)startIncident(pickLive());
+ }
+ pulses.forEach(p=>p.t+=dt);pulses=pulses.filter(p=>p.t<2.2);
+}
+function pickLive(){const pool=gridLive?['proto','disc','cluster','pedrow','pedrow']:['base'];return pool[Math.floor(Math.random()*pool.length)];}
+const amb={cars:[{x:-60,y:465,v:110,c:'#94a3b8'},{x:500,y:465,v:110,c:'#e5e7eb'},{x:1100,y:555,v:-120,c:'#cbd5e1'},{x:420,y:555,v:-120,c:'#9fb4c7'}],bike:{x:100,y:388,v:85},walk:[{x:100,y:690,v:30},{x:700,y:700,v:-26},{x:1050,y:685,v:22}],botT:3};
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);}
+function txt(s,x,y,o){o=o||{};ctx.font=(o.b?'700 ':'500 ')+(o.s||13)+'px -apple-system,Segoe UI,PingFang SC,sans-serif';ctx.fillStyle=o.c||'#374151';ctx.textAlign=o.a||'left';ctx.fillText(s,x,y);}
+const BIKES=[];for(let i=0;i<20;i++)BIKES.push({x:482+i*14,y:170+(i%3)*8,c:['#f2c94c','#3b82f6','#22c55e'][i%3]});
+function drawWorld(){
+ ctx.fillStyle='#c9bfac';ctx.fillRect(0,0,W,150);
+ [[10,250,'Lao Wang Noodles 老王面馆','#ecd6b0',150],[270,150,'Lane 168 弄堂','#d8cdb9',345],[430,370,'Storefronts 商铺','#e3d9c6',null],[810,140,'Community Clinic','#cfe5dd',860],[960,90,'','#d8cdb9',null],[1060,210,'Building 7 Offices','#d6d9e8',1170]]
+  .forEach(b=>{ctx.fillStyle=b[3];ctx.fillRect(b[0],18,b[1],126);txt(b[2],b[0]+12,46,{s:15,b:1,c:'#3f3a33'});if(b[4]){ctx.fillStyle='#7a5a3a';ctx.fillRect(b[4]-18,136,36,14);}});
+ txt('社区卫生服务中心',822,68,{s:12,c:'#3f5a52'});
+ ctx.fillStyle='#ebe2cf';ctx.fillRect(0,150,W,210);ctx.fillRect(0,600,W,120);
+ ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,150);ctx.lineTo(x,360);ctx.moveTo(x,600);ctx.lineTo(x,720);ctx.stroke();}
+ ctx.fillStyle='#4b5563';ctx.fillRect(0,360,W,240);
+ ctx.fillStyle='#577261';ctx.fillRect(0,364,W,46);txt('bike lane 非机动车道',16,392,{s:12,c:'#d1fae5',b:1});
+ ctx.strokeStyle='#e5e7eb';ctx.setLineDash([30,20]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,510);ctx.lineTo(W,510);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#a8a29e';ctx.fillRect(0,357,W,6);ctx.fillRect(0,597,W,6);
+ ctx.fillStyle='#f3f4f6';for(let y=418;y<596;y+=22)ctx.fillRect(824,y,72,12);
+ ctx.fillStyle='#f5c542';ctx.fillRect(820,330,80,52);ctx.fillStyle='#a77d10';for(let i=0;i<7;i++)for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(830+i*10.5,340+j*11,2,0,7);ctx.fill();}
+ ctx.fillStyle='rgba(255,255,255,.9)';rr(818,300,84,22,6);ctx.fill();txt('curb ramp',860,316,{s:13,b:1,a:'center',c:'#6b5310'});
+ BIKES.forEach(b=>{ctx.save();ctx.translate(b.x,b.y+40);ctx.rotate(-.35);ctx.fillStyle=b.c;rr(-4,-34,8,68,4);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(0,-30,5,0,7);ctx.arc(0,30,5,0,7);ctx.fill();ctx.restore();});
+ ctx.fillStyle='rgba(255,255,255,.92)';rr(520,236,196,22,6);ctx.fill();txt('parked bikes: only 1.6 m left',618,252,{s:12.5,b:1,a:'center',c:'#7c2d12'});
+ ctx.strokeStyle='#0d9488';ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.strokeRect(940,198,80,68);ctx.setLineDash([]);txt('robot pull-over bay',980,192,{s:12,b:1,a:'center',c:'#0d9488'});
+ [[380,190],[1230,215],[220,660],[600,660]].forEach(t=>{ctx.fillStyle='#a3895f';ctx.beginPath();ctx.arc(t[0],t[1],20,0,7);ctx.fill();ctx.fillStyle='#4d7c4f';ctx.beginPath();ctx.arc(t[0],t[1],14,0,7);ctx.fill();});
+}
+function drawZones(){
+ const f=I?I.f:{};
+ if(f.zone==='amber'||f.zone==='red'||f.zone==='jam'){const red=f.zone!=='amber';ctx.fillStyle=red?'rgba(220,38,38,.18)':'rgba(245,158,11,.2)';ctx.strokeStyle=red?'#dc2626':'#d97706';ctx.lineWidth=3;ctx.setLineDash([10,6]);const x1=f.zone==='jam'?770:910;ctx.fillRect(465,268,x1-465,90);ctx.strokeRect(465,268,x1-465,90);ctx.setLineDash([]);
+  ctx.fillStyle=red?'#dc2626':'#d97706';rr(470,272,f.zone==='jam'?150:190,22,6);ctx.fill();txt(f.zone==='jam'?'JAMMED STRETCH':f.zone==='red'?'BLOCKED: NO ONE PASSES':'CONFLICT AHEAD',f.zone==='jam'?545:565,288,{s:12,b:1,a:'center',c:'#fff'});}
+ if(f.zone==='ramp'){ctx.fillStyle='rgba(220,38,38,.25)';ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.fillRect(812,290,96,120);ctx.strokeRect(812,290,96,120);}
+ if(f.keep){const pr=.5+.5*Math.sin(simT*3);ctx.fillStyle='rgba(16,185,129,.16)';ctx.strokeStyle='#059669';ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.arc(RAMP.x,RAMP.y,100+pr*4,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#059669';rr(RAMP.x-95,RAMP.y+108,190,22,6);ctx.fill();txt('KEEP CLEAR: PEOPLE FIRST',RAMP.x,RAMP.y+124,{s:12,b:1,a:'center',c:'#fff'});}
+ if(view==='sup'&&f.routes&&I&&I.a.A&&I.a.B){ctx.lineWidth=4;ctx.setLineDash([2,9]);ctx.lineCap='round';ctx.strokeStyle='rgba(37,99,235,.8)';ctx.beginPath();ctx.moveTo(150,170);ctx.lineTo(150,300);ctx.lineTo(1170,300);ctx.lineTo(1170,165);ctx.stroke();ctx.strokeStyle='rgba(234,88,12,.8)';ctx.beginPath();ctx.moveTo(1280,330);ctx.lineTo(345,330);ctx.lineTo(345,165);ctx.stroke();ctx.setLineDash([]);ctx.lineCap='butt';}
+}
+function drawPill(x,y,p){if(!p)return;ctx.font='800 12px -apple-system,Segoe UI,sans-serif';const w=ctx.measureText(p[0]).width+18;let px=Math.max(4,Math.min(W-w-4,x-w/2));ctx.fillStyle='rgba(0,0,0,.25)';rr(px+1,y+2,w,24,12);ctx.fill();ctx.fillStyle=PILLC[p[1]]||'#475569';rr(px,y,w,24,12);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(p[0],px+9,y+16.5);}
+function drawRobot(r){
+ const sup=view==='sup';ctx.save();ctx.translate(r.x,r.y);
+ if(r.status==='disc'){ctx.globalAlpha=Math.sin(simT*8)>0?1:.3;ctx.strokeStyle='#ef4444';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.stroke();ctx.globalAlpha=1;}
+ if(sup){ctx.fillStyle='rgba(13,148,136,.10)';ctx.beginPath();ctx.moveTo(0,0);const d=r.path.length?r.h:(r.x<640?0:Math.PI);ctx.arc(0,0,90,d-.5,d+.5);ctx.closePath();ctx.fill();}
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(-23,-16,50,38,9);ctx.fill();
+ ctx.fillStyle=r.col;rr(-25,-19,50,38,9);ctx.fill();ctx.fillStyle='rgba(255,255,255,.3)';rr(-19,-14,38,12,5);ctx.fill();
+ ctx.fillStyle='#fff';ctx.font='900 17px -apple-system,sans-serif';ctx.textAlign='center';ctx.fillText(r.co,0,14);
+ ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,-19);ctx.lineTo(19,-36);ctx.stroke();ctx.fillStyle=r.col;ctx.fillRect(19,-38,12,8);
+ ctx.restore();
+ ctx.fillStyle='rgba(255,255,255,.88)';rr(r.x-26,r.y+24,52,18,5);ctx.fill();txt(r.name,r.x,r.y+38,{s:12.5,b:1,a:'center',c:'#111827'});
+ drawPill(r.x,r.y-64,r.ov||r.pill);
+}
+function drawHuman(h,label,col,rad){
+ if(view==='sup'&&h!==player){ctx.strokeStyle='#475569';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.strokeRect(h.x-rad-4,h.y-rad-4,2*rad+8,2*rad+8);ctx.setLineDash([]);txt('shape only · no ID',h.x,h.y+rad+18,{s:11,a:'center',c:'#334155',b:1});return;}
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(h.x+2,h.y+3,rad,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(h.x,h.y,rad,0,7);ctx.fill();
+ if(label)txt(label,h.x,h.y+rad*.38,{s:rad*1.05,a:'center',c:'#fff',b:1});
+}
+function draw(){
+ // camera
+ cam.z+=(cam.zt-cam.z)*.08;const k=(cam.z-1)/0.22;const tx=W/2+(cam.fx-W/2)*Math.max(0,Math.min(1,k)),ty=H/2+(cam.fy-H/2)*Math.max(0,Math.min(1,k));
+ cam.cx=Math.max(W/(2*cam.z),Math.min(W-W/(2*cam.z),tx));cam.cy=Math.max(H/(2*cam.z),Math.min(H-H/(2*cam.z),ty));
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+ ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.cx,-cam.cy);
+ drawWorld();
+ amb.cars.forEach(c=>{ctx.fillStyle=c.c;rr(c.x-34,c.y-18,68,36,8);ctx.fill();ctx.fillStyle='rgba(0,0,0,.25)';rr(c.x+(c.v>0?8:-24),c.y-14,16,28,4);ctx.fill();});
+ const bk=amb.bike;ctx.fillStyle='#111827';ctx.fillRect(bk.x-14,bk.y-3,28,6);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(bk.x,bk.y,6,0,7);ctx.fill();
+ drawZones();
+ amb.walk.forEach(w=>drawHuman(w,'','#78716c',11));
+ npcs.forEach(n=>{if(n.kind==='wheel')drawHuman(n,'♿','#7c3aed',20);else if(n.kind==='elder')drawHuman(n,'','#78716c',15);else if(n.kind==='worker'){if(view==='sup')drawHuman(n,'','#16a34a',16);else{drawHuman(n,'','#16a34a',16);ctx.fillStyle='#facc15';ctx.fillRect(n.x-10,n.y-4,20,7);}}
+  if(view==='ped'){const lab=n.kind==='wheel'?'wheelchair user':n.kind==='elder'?'older pedestrian':n.kind==='worker'?'city worker 网格员':'';if(lab)txt(lab,n.x,n.y+38,{s:12,b:1,a:'center',c:'#1f2937'});}
+  drawPill(n.x,n.y-60,n.pill);});
+ robots.forEach(drawRobot);
+ // player
+ const p=player;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,19,0,7);ctx.stroke();drawHuman(p,'',view==='sup'?'#334155':'#111827',16);
+ ctx.fillStyle='#111827';rr(p.x-20,p.y-44,40,20,6);ctx.fill();txt('YOU',p.x,p.y-29.5,{s:12,b:1,a:'center',c:'#fff'});
+ if(walkTo){ctx.strokeStyle='#111827';ctx.lineWidth=2;ctx.beginPath();ctx.arc(walkTo.x,walkTo.y,8,0,7);ctx.stroke();}
+ const near=nearestRobot(150);if(near&&!modal){ctx.fillStyle='#111827';rr(near.x+30,near.y-14,96,24,7);ctx.fill();txt('[E] scan QR',near.x+78,near.y+3,{s:12.5,b:1,a:'center',c:'#7ef0d4'});}
+ pulses.forEach(q=>{for(let i=0;i<2;i++){const t=q.t-i*.4;if(t<0)continue;const a=Math.max(0,1-t/1.6);ctx.strokeStyle=`rgba(239,68,68,${a})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(q.x,q.y,30+t*90,0,7);ctx.stroke();}});
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ if(view==='sup'){ctx.fillStyle='rgba(28,34,48,.88)';rr(W-470,H-58,458,46,10);ctx.fill();txt('CITY / FLEET VIEW: what the Grid actually receives',W-458,H-38,{s:13,b:1,c:'#7ef0d4'});txt(gridOn()?'People are anonymous shapes. Robots send position, speed and status only.':'Grid OFF: companies can\'t see each other\'s robots.',W-458,H-20,{s:12,c:'#e5e7eb'});}
+}
+function nearestRobot(max){let best=null,bd=max;robots.forEach(r=>{const d=Math.hypot(r.x-player.x,r.y-player.y);if(d<bd){bd=d;best=r;}});return best;}
+
+/* ---------- panels ---------- */
+const WHEN={ante:['Before the trip · Ex Ante','w-ante'],real:['In the moment · Real-Time','w-real'],post:['After the fact · Ex Post','w-post'],none:['No shared rules · no protocol','w-none']};
+function renderInspector(){
+ if(!I){$('trace').innerHTML='';$('insp').innerHTML=mode==='sandbox'?'<h3 class="t">Pick a scenario above</h3><div class="small">Each turning point shows who decides, which rule applies, and what you can do. Use <b>Step</b> to pause at each one.</div>':`<h3 class="t">The street is calm</h3><div class="small">Deliveries are running. ${gridLive?'The City Grid is ON.':'The City Grid is OFF: robots follow private rules.'} An incident will start soon. Walk around and click any robot to scan it.</div>`;return;}
+ const b=I.sc.beats[I.i];if(!b)return;
+ $('trace').innerHTML=I.sc.beats.map((x,i)=>`<div class="${i<I.i?'done':i===I.i?'cur':''}" title="${x.title}"></div>`).join('');
+ const w=WHEN[b.when];
+ $('insp').innerHTML=`<div class="small">${I.sc.name} · turning point ${I.i+1}/${I.sc.beats.length}</div><h3 class="t">${b.title}</h3><span class="when ${w[1]}">${w[0]}</span>
+ <dl><dt>Who decides?</dt><dd>${b.who}</dd><dt>Which rule applies?</dt><dd>${b.rule}</dd>${b.cant?`<dt>Not allowed ⛔</dt><dd class="cant">${b.cant}</dd>`:''}${b.can?`<dt>Allowed ✅</dt><dd class="can">${b.can}</dd>`:''}${b.fail?`<dt>If systems disagree or disconnect</dt><dd>${b.fail}</dd>`:''}${b.ped?`<dt>What you see / can do</dt><dd>${b.ped}</dd>`:''}</dl>`;
+}
+const STL={ok:'On route',yield:'Pulling over',hold:'Waiting',disc:'Lost signal',manual:'Being moved',done:'Delivered'};
+function renderSide(){
+ const sup=view==='sup';$('supCard').classList.toggle('hidden',!sup);$('liveCard').classList.toggle('hidden',mode!=='live');
+ $('feedTitle').textContent=sup?'Grid event log':'What\'s happening';
+ if(sup){const rs=robots.filter(r=>!r.amb);
+  $('fleet').innerHTML=rs.length?'<table><tr><th>Robot</th><th>Company</th><th>Status</th></tr>'+rs.map(r=>{const p=r.ov||r.pill;return `<tr><td><b>${r.name}</b></td><td>${CO[r.co]}</td><td>${p?`<span class="pill" style="background:${PILLC[p[1]]}">${p[0]}</span>`:STL[r.status]}</td></tr>`;}).join('')+'</table>':'<div class="small">No incident robots right now.</div>';
+  $('arb').innerHTML=!gridOn()?'<div class="small">⚠ No City Grid. Company A and Company B can\'t see each other\'s robots.</div>':
+  I&&I.f.arb===1?`<b>Who should pull over? (lowest score pulls over)</b><table><tr><th></th><th>A-17</th><th>B-04</th></tr><tr><td>Pull-over space nearby</td><td>none: +5</td><td>bay 2 m: 0</td></tr><tr><td>How long food can wait</td><td>hot, 7 min: +3</td><td>sealed, 18 min: +1</td></tr><tr><td>Priority already used today</td><td>49%: +1</td><td>51%: +1</td></tr><tr><td>Booked first?</td><td colspan="2">doesn't count (B's early booking expired)</td></tr><tr><td><b>Score</b></td><td><b>9 → goes first</b></td><td><b>2 → pulls over</b></td></tr><tr><td colspan="3"><b>People at the ramp:</b> always first, never scored</td></tr></table>`:
+  I&&I.f.arb===2?'<b>Capacity rule</b><div class="small">Narrow stretch: max 2 robots, one direction at a time. C-02 → bay · B-09 → detour · A-21, A-33 → go.</div>':'';}
+}
+function renderFeed(){const sup=view==='sup';$('feed').innerHTML=feed.slice(-30).reverse().map(l=>`<div class="${l.kind}"><span class="tm">${clock(l.t)}</span>${l.msg}</div>`).join('')||'<div class="small">Nothing yet.</div>';}
+function renderLive(){$('sInc').textContent=liveStats.n;$('sRep').textContent=liveStats.rep;const a=liveStats.ramp;$('sRamp').textContent=(a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0)+' s';}
+function renderCompare(){
+ const ks=['base','proto','disc','cluster'];const rows=[['Ramp blocked','ramp',v=>v+' s'],['Outcome','outcome'],['Your recourse','recourse'],['Who is responsible','receipt'],['Trust (1–5)','trust',v=>v??'—']];
+ $('cmp').innerHTML='<tr><th></th>'+ks.map(k=>`<th>${SC[k].name}</th>`).join('')+'</tr>'+rows.map(r=>`<tr><th>${r[0]}</th>${ks.map(k=>{const x=results[k];if(!x)return '<td class="small">not run yet</td>';const v=x[r[1]];return `<td>${r[2]?r[2](v):(v??'—')}</td>`;}).join('')}</tr>`).join('');
+}
+function renderPicker(){$('picker').innerHTML=['base','proto','disc','cluster'].map(k=>`<button class="pick ${SC[k].glitch?'glitch':''} ${k===scnKey?'on':''}" data-k="${k}"><b>${SC[k].name}</b><span>${SC[k].short}</span></button>`).join('');}
+
+/* ---------- QR phone ---------- */
+let qrRobot=null,qrReply=null;
+function openQR(r){qrRobot=r;qrReply=null;modal='qr';$('qrOv').classList.add('show');renderQR();}
+function closeQR(){modal=null;qrRobot=null;$('qrOv').classList.remove('show');cv.focus();}
+function statusLine(r){
+ if(!gridOn())return r.status==='disc'?'Stopped. (This company doesn\'t say why.)':'Unknown. This company doesn\'t share what its robot is doing.';
+ if(r.yieldT>0)return 'Stopped to let you pass.';
+ if(r.status==='disc')return `Stopped: lost grid connection ${Math.round(simT-(I&&I.f.discT0||simT))} s ago (safety brake on).`;
+ const p=r.ov||r.pill;const t=p?p[0]:'';
+ if(r.status==='manual')return 'Being moved off the ramp by a city worker.';
+ if(/YIELDING TO ROBOT/.test(t))return 'Pulling over to let Robot A go first.';
+ if(/PEDESTRIAN|HOLDING FOR/.test(t))return 'Waiting so a person can pass first.';
+ if(/JAMMED|STUCK/.test(t))return 'Stuck: too many robots in this stretch. The Grid is sorting it out.';
+ if(/WAITING FOR GRID/.test(t))return 'Waiting a moment while the City Grid decides who goes first.';
+ if(/PRIORITY/.test(t))return 'Has priority on this stretch, moving slowly.';
+ if(/PATH BLOCKED/.test(t))return 'Waiting: the sidewalk ahead is blocked.';
+ if(/DETOUR|BAY/.test(t))return 'Following the Grid\'s detour.';
+ if(/DELIVERED/.test(t))return 'Delivered. Heading back.';
+ return 'Moving on its registered route.';
+}
+function renderQR(){
+ const r=qrRobot;if(!r)return;const g=gridOn();
+ $('qr').innerHTML=`<div class="hd"><span>${g?'sidewalk.sh.gov.cn · City Grid':CO[r.co].toLowerCase().replace(' ','')+'.cn'}</span><span>${clock(simT)}</span></div>
+ <h4><span class="dot" style="background:${r.col}"></span>Robot ${r.name} · ${CO[r.co]}</h4>
+ ${g?'':`<div class="reply bad" style="margin:0 0 8px">No city system here. This QR code goes to ${CO[r.co]}'s own app page.</div>`}
+ <div class="line"><span class="ic">🚦</span><div><b>Status</b>${statusLine(r)}</div></div>
+ <div class="line"><span class="ic">📷</span><div><b>Privacy</b>${g?'Camera sees obstacle shapes only. No faces recorded.':'Unknown. The company doesn\'t say what its camera records.'}</div></div>
+ <div class="line"><span class="ic">✋</span><div><b>What you can do</b>${g?'Tap one. The City Grid answers within seconds.':'Nothing here can reach this robot.'}</div></div>
+ <button class="act a1" onclick="act('yield')">Request Immediate Yield</button>
+ <button class="act a2" onclick="act('ramp')">Report Curb Ramp Blocked</button>
+ <button class="act a3" onclick="act('escalate')">Escalate to Public Security</button>
+ ${qrReply?`<div class="reply ${qrReply.bad?'bad':''}">${qrReply.text}</div>`:''}
+ ${qrReply&&qrReply.receipt?`<div class="receipt">🧾 <b>Accountability receipt</b><br>${qrReply.receipt}</div>`:''}
+ <button class="close" onclick="closeQR()">✕ Close & Resume <span style="opacity:.6;font-weight:500">(Esc)</span></button>`;
+}
+function act(kind){
+ const r=qrRobot;if(!r)return;const g=gridOn();const co=CO[r.co];
+ if(!g){qrReply={bad:1,text:`Not available. Without a city system this robot doesn't take requests from the public. ${co} hotline: 9:00–18:00, average wait 12 min.`,receipt:'No record created. Nobody is responsible on paper.'};log('You tried to contact '+r.name+': no way to reach it','danger');renderQR();return;}
+ liveStats.rep++;renderLive();
+ const no=I?I.no:++incNo;const isDisc=r.status==='disc';const frozen=I&&I.key==='disc'&&r===I.a.B;
+ if(frozen&&!I.f.repT)I.f.repT=simT;
+ if(kind==='yield'){
+  if(isDisc)qrReply={bad:1,text:`Robot ${r.name} can't hear the City Grid right now. Try <b>Report Curb Ramp Blocked</b> or <b>Escalate to Public Security</b>.`};
+  else{r.yieldT=6;qrReply={text:`Done. Robot ${r.name} is stopping for 6 seconds to let you pass. Close this screen to watch.`,receipt:`Logged to City Grid • Incident #${no} • Request granted, no fault`};log(`You asked ${r.name} to yield. It stopped`,'ok');}
+ }else if(kind==='ramp'){
+  if(frozen&&!I.f.help&&I.f.remoteT==null){I.f.remoteT=8;qrReply={text:'Report received. The City Grid will try to reach Robot B remotely for 8 seconds. If that fails, a city worker is sent automatically. Close this screen to watch.',receipt:`Logged to City Grid • Incident #${no} • ${co} responsible`};log('You reported: "Curb ramp blocked by B-04"','warn');}
+  else if(frozen)qrReply={text:'Already being handled. A fix is on the way. Close this screen to watch.',receipt:`Logged to City Grid • Incident #${no} • ${co} responsible`};
+  else{const nearRamp=Math.hypot(r.x-RAMP.x,r.y-RAMP.y)<90;if(nearRamp&&!isDisc){r.yieldT=6;qrReply={text:`Thanks. Robot ${r.name} is backing away from the ramp now.`,receipt:`Logged to City Grid • Incident #${no} • ${co} reminded of ramp rule`};}else qrReply={text:`Thanks. This robot isn't on the ramp right now, but your report is logged and the ramp area is being watched.`,receipt:`Logged to City Grid • Incident #${no} • Under review`};log('You reported a ramp issue about '+r.name,'warn');}
+ }else{
+  if(frozen&&!I.f.help){dispatch();qrReply={text:'Escalated. A city grid worker (网格员) is on the way now. Close this screen to watch them arrive.',receipt:`Logged to City Grid • Incident #${no} • ${co} responsible • Public Security notified`};}
+  else if(frozen)qrReply={text:'A city worker is already on the way.',receipt:`Logged to City Grid • Incident #${no} • ${co} responsible`};
+  else{qrReply={text:`Public Security notified. A city worker will check on Robot ${r.name}. (For emergencies, call 110.)`,receipt:`Logged to City Grid • Incident #${no} • ${co} under review`};log('You escalated '+r.name+' to Public Security','warn');}
+ }
+ renderQR();
+}
+
+/* ---------- trust check ---------- */
+function rateHTML(sel){return `<div class="rate">${['1','2','3','4','5','Not sure'].map(n=>`<button data-n="${n}" class="${String(sel)===n?'on':''}">${n}</button>`).join('')}</div>`;}
+function showTrust(k,res){
+ modal='dlg';const nxt={base:'proto',proto:'disc',disc:'cluster',cluster:'base'}[k];
+ $('dlg').innerHTML=`<h3>Incident over: ${SC[k].name.replace(/^\d · /,'')}</h3>
+ <div class="cmpline">${res.line}</div>
+ <div class="small">🧾 ${res.receipt}</div>
+ <p style="margin:14px 0 4px;font-weight:700;font-size:16px">After what you just saw, how much would you trust robots to share this sidewalk with you?</p>
+ <div class="small">1 = not at all · 5 = completely</div>${rateHTML(results[k]&&results[k].trust)}
+ <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="dReplay">↺ Replay</button><button class="btn pri" id="dNext">Next: ${SC[nxt].name} →</button><button class="btn" id="dClose">✕ Close</button></div>`;
+ $('dlgOv').classList.add('show');
+ $('dlg').querySelector('.rate').onclick=e=>{const n=e.target.dataset.n;if(!n)return;results[k].trust=n;[...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b.dataset.n===n));renderCompare();};
+ $('dReplay').onclick=()=>{closeDlg();launch(k);};$('dNext').onclick=()=>{closeDlg();launch(nxt);};$('dClose').onclick=closeDlg;
+}
+function closeDlg(){modal=null;$('dlgOv').classList.remove('show');cv.focus();}
+function showTrustToast(k,res){
+ const el=$('trustToast');el.innerHTML=`<b>Incident #${incNo} over</b><div style="font-size:13px;margin:6px 0">${res.line}</div><div style="font-size:13px;font-weight:700">Trust robots on this sidewalk right now?</div>${rateHTML()}<button class="btn" style="width:100%" id="ttSkip">Skip</button>`;
+ el.classList.add('show');el.querySelector('.rate').onclick=e=>{const n=e.target.dataset.n;if(!n)return;liveRatings.push({k,n,line:res.line.replace(/<[^>]+>/g,'')});el.classList.remove('show');toast('Thanks! Rating saved.');};
+ $('ttSkip').onclick=()=>el.classList.remove('show');
+}
+
+/* ---------- modes & controls ---------- */
+function resetWorld(){robots=[];npcs=[];I=null;pulses=[];banner();cam.zt=1;cam.hold=0;player={x:300,y:235};walkTo=null;$('trustToast').classList.remove('show');}
+function launch(k){scnKey=k;renderPicker();resetWorld();startIncident(k);paused=false;stepMode=false;updBtns();cv.focus();}
+function setMode(m){mode=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('sandboxBar').classList.toggle('hidden',m!=='sandbox');$('liveBar').classList.toggle('hidden',m!=='live');
+ resetWorld();if(m==='live'){paused=false;liveNext=simT+4;banner('info',gridLive?'Live Street: deliveries are running with the City Grid ON. Incidents will happen at random. Walk around and explore.':'Live Street with the City Grid OFF: every company for itself.');log('Live Street started');}else{paused=true;banner('info','Pick a scenario above to start.');}
+ updBtns();renderInspector();renderSide();cv.focus();}
+function updBtns(){$('lPlay').textContent=paused?'▶ Play':'⏸ Pause';$('playBtn').classList.toggle('pri',paused);}
+$('modeSeg').onclick=e=>{const m=e.target.closest('button');if(m)setMode(m.dataset.m);};
+$('viewSeg').onclick=e=>{const v=e.target.closest('button');if(!v)return;view=v.dataset.v;document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));renderSide();renderFeed();cv.focus();};
+$('picker').onclick=e=>{const b=e.target.closest('.pick');if(b)launch(b.dataset.k);};
+$('playBtn').onclick=()=>{if(!I){launch(scnKey);return;}stepMode=false;paused=false;updBtns();cv.focus();};
+$('pauseBtn').onclick=()=>{paused=true;updBtns();};
+$('stepBtn').onclick=()=>{if(!I){launch(scnKey);}stepMode=true;paused=false;updBtns();cv.focus();};
+$('restartBtn').onclick=()=>launch(scnKey);
+$('spdSeg').onclick=e=>{const x=e.target.dataset.x;if(!x)return;speed=+x;document.querySelectorAll('#spdSeg button').forEach(b=>b.classList.toggle('on',b.dataset.x===x));};
+$('gridSeg').onclick=e=>{const g=e.target.dataset.g;if(!g)return;gridLive=g==='on';document.querySelectorAll('#gridSeg button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));if(I)abortIncident();robots.forEach(r=>r.yieldT=0);liveNext=simT+3;renderInspector();toast(gridLive?'City Grid ON':'City Grid OFF: robots follow private rules');};
+$('lPlay').onclick=()=>{paused=!paused;updBtns();};
+$('nextInc').onclick=()=>{if(I){toast('An incident is already happening. Look for the banner.');return;}startIncident(pickLive());};
+cv.addEventListener('click',e=>{if(modal)return;const rc=cv.getBoundingClientRect();const sx=(e.clientX-rc.left)*W/rc.width,sy=(e.clientY-rc.top)*H/rc.height;
+ const x=(sx-W/2)/cam.z+cam.cx,y=(sy-H/2)/cam.z+cam.cy;let hit=null,bd=40;robots.forEach(r=>{const d=Math.hypot(r.x-x,r.y-y);if(d<bd){bd=d;hit=r;}});
+ if(hit){openQR(hit);return;}if(walkable(x,y))walkTo={x,y};else toast('You can only walk on sidewalks and the crosswalk');cv.focus();});
+window.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();
+ if(k==='escape'){if(modal==='qr')closeQR();else if(modal==='dlg')closeDlg();return;}
+ if(modal)return;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))keys[k]=true;
+ else if(k==='e'){const r=nearestRobot(150);if(r)openQR(r);else toast('Walk closer to a robot to scan its QR code (or click it)');}
+ else if(k===' '){paused=!paused;updBtns();}
+ else toast('Controls: WASD / arrows to walk · E to scan a nearby robot · Space to pause');
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+window.addEventListener('blur',()=>{keys={};});
+$('saveRun').onclick=()=>{const id=$('tester').value.trim()||('T'+(testLog.length+1));testLog.push({id,time:new Date().toLocaleString(),results:JSON.parse(JSON.stringify(results)),live:liveRatings.slice(),notes:$('notes').value.trim()});$('logCount').textContent=testLog.length+' session(s) saved in this tab. Copy the log before closing.';$('notes').value='';$('tester').value='';};
+$('copyLog').onclick=async()=>{const t=testLog.map(s=>`${s.id} (${s.time})\n`+['base','proto','disc','cluster'].map(k=>{const r=s.results[k];return r?`  ${SC[k].name}: trust ${r.trust??'—'} | ramp blocked ${r.ramp}s | ${r.outcome} | ${r.recourse}`:`  ${SC[k].name}: not run`;}).join('\n')+(s.live.length?`\n  Live ratings: ${s.live.map(x=>x.k+'='+x.n).join(', ')}`:'')+(s.notes?`\n  Notes: ${s.notes}`:'')).join('\n\n')||'No sessions saved yet.';
+ try{await navigator.clipboard.writeText(t);$('copyLog').textContent='Copied ✓';}catch(err){$('notes').value=t;$('copyLog').textContent='Copy blocked: log is in the notes box';}setTimeout(()=>$('copyLog').textContent='Copy log',2500);};
+
+/* ---------- loop ---------- */
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused&&!modal){for(let i=0;i<speed;i++)update(dt);}
+ if(cam.hold>0){cam.hold-=dt;if(cam.hold<=0)cam.zt=1;}
+ draw();acc+=dt;if(acc>.3){acc=0;$('clock').textContent=$('clock2').textContent=clock(simT);renderSide();if(mode==='live')$('nextInfo').textContent=I?'Incident in progress':`Next incident in ~${Math.max(0,Math.ceil(liveNext-simT))} s`;}
+ requestAnimationFrame(loop);}
+resetWorld();renderPicker();renderCompare();renderInspector();renderSide();renderFeed();renderLive();updBtns();
+$('dlg').innerHTML=`<h3>Welcome to the sidewalk 👋</h3><p style="font-size:15px">You are a pedestrian on a busy Shanghai sidewalk at lunchtime. Delivery robots from different companies share it with you.</p>
+<div class="cmpline"><b>Walk:</b> W A S D or arrow keys, or click the ground<br><b>Scan a robot's QR code:</b> click the robot, or walk close and press <b>E</b><br><b>Pause:</b> Space</div>
+<p style="font-size:14px"><b>🧪 Sandbox</b> lets you play four scenarios one at a time. <b>🏙 Live Street</b> runs nonstop with random incidents.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri big" id="wStart">▶ Start Scenario 1 (no protocol)</button><button class="btn big" id="wLive">🏙 Try Live Street</button></div>`;
+modal='dlg';$('dlgOv').classList.add('show');
+$('wStart').onclick=()=>{closeDlg();launch('base');};$('wLive').onclick=()=>{closeDlg();setMode('live');};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Unity YAML and text assets: normalise line endings
+*.cs        text eol=lf diff=csharp
+*.meta      text eol=lf
+*.unity     text eol=lf
+*.asset     text eol=lf
+*.prefab    text eol=lf
+*.mat       text eol=lf
+*.asmdef    text eol=lf
+*.shader    text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+
+# Binary assets (all small; Git LFS is not needed for this project)
+*.fbx  binary
+*.ttf  binary
+*.otf  binary
+*.jpg  binary
+*.png  binary
+*.gz   binary

@@ -1,0 +1,14 @@
+{
+    "name": "STP.Editor",
+    "rootNamespace": "STP.EditorTools",
+    "references": ["STP.Core", "STP.Unity"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

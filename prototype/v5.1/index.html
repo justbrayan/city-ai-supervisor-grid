@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared Sidewalk Grid · v5.1 Prototype</title>
+<style>
+:root{--bg:#f3efe6;--ink:#1c2230;--mut:#6b7280;--grid:#0d9488;--line:#e4ded2}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+.top{position:sticky;top:0;z-index:20;background:#1c2230;color:#fff;padding:7px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:14px}
+.seg{display:inline-flex;background:#2b3345;border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:#d1d5db;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit;font-weight:700;white-space:nowrap;font-size:13px}
+.seg button.on{background:#fff;color:#1c2230}
+.seg button.lock{opacity:.45}
+.seg.light{background:#e6e0d3}.seg.light button{color:var(--ink)}.seg.light button.on{box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#clockW{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;background:#0b0f19;color:#7ef0d4;padding:6px 10px;border-radius:8px;font-family:ui-monospace,Menlo,monospace}
+.rush{font-weight:800;font-size:12px;padding:6px 9px;border-radius:8px}
+.rush.off{background:#334155;color:#cbd5e1}.rush.build{background:#b45309;color:#fff}.rush.peak{background:#dc2626;color:#fff;animation:pul 1.2s infinite}
+@keyframes pul{50%{filter:brightness(1.25)}}
+#errT{font-weight:800;font-size:12.5px;background:#2b3345;padding:6px 9px;border-radius:8px}#errT.late{background:#7f1d1d}
+#trustB{font-weight:800;background:#2b3345;padding:6px 10px;border-radius:9px;font-size:13px}#trustB b{color:#fcd34d}
+.tbtnTop{border:0;border-radius:9px;padding:7px 11px;background:#0d9488;color:#fff;font:inherit;font-weight:800;cursor:pointer;font-size:13px}
+.wrap{padding:10px 12px 24px}
+.stagewrap{position:relative;margin:0 auto;width:100%;max-width:calc((100vh - 70px)*1.7778)}
+canvas{width:100%;height:auto;display:block;border-radius:14px;background:#ccc;outline:none;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#obj{position:absolute;left:12px;top:12px;max-width:40%;background:rgba(28,34,48,.9);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;z-index:3;pointer-events:none}
+#obj small{display:block;color:#9ca3af;font-weight:600;font-size:11.5px}
+#banner{position:absolute;top:12px;left:50%;transform:translateX(-30%);width:min(56%,720px);padding:14px 16px;border-radius:14px;font-size:17px;font-weight:650;line-height:1.38;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:5;display:none;flex-direction:column;white-space:pre-line}
+#banner.show{display:flex}
+#banner.info{background:#1c2230;color:#fff}#banner.ok{background:#0f766e;color:#fff}#banner.warn{background:#f59e0b;color:#1c1300}#banner.danger{background:#dc2626;color:#fff}
+#banner .stepno{font-size:11.5px;font-weight:800;opacity:.75;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+#banner .cont{align-self:flex-end;margin-top:10px;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:#fff;color:#1c2230;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:9px 14px;border-radius:10px;font-weight:700;z-index:4;display:none}#toast.show{display:block}
+.overlay{position:absolute;inset:0;background:rgba(15,20,30,.6);border-radius:14px;z-index:10;display:none;align-items:center;justify-content:center}.overlay.show{display:flex}
+.phone{width:380px;max-width:94%;max-height:96%;overflow:auto;background:#111827;border-radius:34px;padding:12px}
+.scr{background:#fff;border-radius:24px;padding:16px}
+.scr .hd{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:8px}
+.scr h4{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.line{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eee;font-size:14.5px}.line .ic{font-size:18px;width:24px;text-align:center}
+.line b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.act{display:block;width:100%;margin:8px 0;border:0;border-radius:12px;padding:13px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+.a1{background:#e0f2fe;color:#075985}.a2{background:#ecfdf5;color:#065f46}.a3{background:#fee2e2;color:#991b1b}.act:disabled{opacity:.4;cursor:default}
+.reply{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px;border:1px solid}
+.reply.ok{background:#f0fdf4;border-color:#bbf7d0}.reply.bad{background:#fef2f2;border-color:#fca5a5}.reply.info{background:#eff6ff;border-color:#bfdbfe}
+.reply .verdict{font-weight:900;font-size:15.5px;margin-bottom:4px}.reply.bad .verdict{color:#b91c1c;font-size:16.5px}
+.receipt{margin-top:10px;background:#1c2230;color:#e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px}.receipt b{color:#7ef0d4}
+.close{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:12px;background:#1c2230;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.dlg{background:#fff;border-radius:18px;padding:20px 22px;width:640px;max-width:94%;max-height:96%;overflow:auto}
+.dlg h3{margin:0 0 6px;font-size:21px}
+.kick{font-size:12px;font-weight:800;color:var(--grid);text-transform:uppercase;letter-spacing:.07em}
+.box{background:#f3efe6;border-radius:12px;padding:11px 13px;font-size:14.5px;margin:9px 0}
+.meter{display:inline-flex;gap:3px;vertical-align:middle}.meter i{width:12px;height:12px;border-radius:3px;background:#e5e0d5}.meter i.on{background:#dc2626}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;font-weight:700;color:var(--ink)}
+.btn:hover{border-color:#b9b09e}.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.big{padding:11px 16px;font-size:15px}.btn:disabled{opacity:.4;cursor:default}
+.btn.inj{background:#fff7ed;border-color:#fdba74}
+.tbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:88px;height:74px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
+.tbtn b{font-size:26px;line-height:1}.tbtn span{font-size:11.5px;color:var(--mut);margin-top:5px}
+.tbtn:hover{border-color:#7c3aed}.tbtn.on{background:#7c3aed;border-color:#7c3aed;color:#fff}.tbtn.on span{color:#ede9fe}
+.rate{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.mini{width:100%;font-size:13.5px;margin:8px 0;border-collapse:collapse}.mini td,.mini th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctrlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px auto 0;max-width:calc((100vh - 70px)*1.7778)}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{background:#fff;border-radius:9px;padding:6px 10px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid var(--line)}.badge b{color:#0f766e}.badge.bad b{color:#b91c1c}
+#statusLine{margin:8px auto 0;max-width:calc((100vh - 70px)*1.7778);font-size:14px;font-weight:700;color:#92400e;min-height:20px}
+#injRow{margin:8px auto 0;max-width:calc((100vh - 70px)*1.7778);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.below{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);padding:14px}
+h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+h3.t{font-size:16px;margin:2px 0 8px}
+.trace{display:flex;gap:3px;margin-bottom:10px}.trace div{flex:1;height:7px;border-radius:9px;background:#ece7dc}.trace div.done{background:#99d8cf}.trace div.cur{background:var(--grid)}
+.when{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.w-ante{background:#e0ecff;color:#1d4ed8}.w-real{background:#fef3c7;color:#92400e}.w-post{background:#ede9fe;color:#5b21b6}.w-none{background:#fee2e2;color:#991b1b}
+dl{margin:6px 0 0}dt{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:9px}dd{margin:2px 0 0;font-size:13.5px}dd.cant{color:#9a3412}dd.can{color:#166534}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:650}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;color:#fff}
+.feed{font-size:12.5px;max-height:220px;overflow:auto}.feed div{padding:4px 0;border-bottom:1px solid #f0ece3}.feed .tm{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:6px}
+.feed .warn{color:#b45309}.feed .danger{color:#b91c1c}.feed .ok{color:#0f766e}
+.legend div{display:flex;gap:8px;align-items:center;margin:5px 0;font-size:13px;flex-wrap:wrap}
+kbd{background:#1c2230;color:#fff;border-radius:5px;padding:1px 7px;font-weight:800;font-family:inherit;font-size:12px}
+.hidden{display:none!important}.small{font-size:12px;color:var(--mut)}
+input[type=text],textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;width:100%}textarea{min-height:56px}
+.foot{padding:0 16px 30px;color:var(--mut);font-size:12px}
+#sbPill{display:none;margin:0 auto 8px;max-width:calc((100vh - 70px)*1.7778);background:#7c3aed;color:#fff;border-radius:12px;padding:9px 14px;font-weight:800;font-size:15px;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 3px 10px rgba(124,58,237,.35)}
+#sbPill.show{display:flex}#sbPill .tm{background:rgba(255,255,255,.2);border-radius:8px;padding:3px 9px;font-size:13px}#sbPill.none{background:#475569}
+#injRow{flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.sbrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sbrow+.sbrow{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.sblab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);min-width:118px}
+.opt{position:relative;border:2px solid #d6d0c4;background:#faf8f3;color:#6b7280;border-radius:10px;padding:8px 12px 8px 30px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.opt:before{content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid #b8b0a1;background:#fff}
+.opt:hover{border-color:#a78bfa;color:#1c2230}
+.opt.on{background:#7c3aed;border:3px solid #4c1d95;color:#fff;box-shadow:0 0 0 3px rgba(124,58,237,.25)}
+.opt.on:before{content:"✓";border:0;background:#fff;color:#7c3aed;font-size:10px;font-weight:900;line-height:12px;text-align:center;width:14px;height:14px;margin-top:-7px}
+.opt .tag{display:none;margin-left:7px;background:#fde047;color:#1c2230;border-radius:5px;padding:1px 6px;font-size:10.5px;font-weight:900;letter-spacing:.05em}.opt.on .tag{display:inline-block}
+.opt:disabled{opacity:.35;cursor:not-allowed}
+.tbtn2{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+input[type=range]{width:200px;accent-color:#7c3aed}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">Shared Sidewalk Grid · v5.1</div>
+  <div class="seg" id="modeSeg"><button data-m="campaign" class="on">🏁 Campaign</button><button data-m="sandbox">🧪 Sandbox</button></div>
+  <div class="seg" id="lvSeg"></div>
+  <button class="tbtnTop" id="replayBtn">↻ Replay Scenario</button>
+  <div id="clockW"><span class="clock" id="clock">10:00 AM</span><span class="rush off" id="rush">OFF-PEAK</span><span id="errT">⏱ –</span></div>
+  <div id="trustB">⭐ Trust <b>–</b></div>
+</div>
+
+<div class="wrap">
+  <div id="sbPill"></div>
+  <div class="stagewrap" id="stage">
+    <div id="obj"></div>
+    <div id="banner"><span class="stepno" id="stepNo"></span><span id="bannerTxt"></span><button class="cont" id="contBtn">Tap / Click to Continue → <span style="opacity:.55;font-weight:600">(Space)</span></button></div>
+    <canvas id="cv" width="1280" height="720" tabindex="0" aria-label="Top-down Shanghai street. WASD or arrows to walk, E to scan a robot."></canvas>
+    <div id="toast"></div>
+    <div class="overlay" id="qrOv"><div class="phone"><div class="scr" id="qr"></div></div></div>
+    <div class="overlay" id="dlgOv"><div class="dlg" id="dlg"></div></div>
+  </div>
+  <div class="ctrlrow">
+    <div class="ctrl">
+      <button class="btn pri" id="playBtn">⏸ Pause</button>
+      <div class="seg light" id="spdSeg"><button data-x="1" class="on">1×</button><button data-x="2">2×</button></div>
+      <div class="seg light" id="viewSeg"><button data-v="ped" class="on">👤 Pedestrian view</button><button data-v="sup">🛰 City / Fleet view</button></div>
+    </div>
+    <div class="ctrl"><span class="badge" id="bAcc"></span><span class="badge" id="bSafe"></span><span class="badge" id="bCh"></span></div>
+  </div>
+  <div id="injRow" class="hidden"><b style="font-size:13px">🧪 Inject a scenario on this street:</b></div>
+  <div id="statusLine"></div>
+
+  <div class="below">
+    <div class="card">
+      <h2>How to play</h2>
+      <div style="font-size:13.5px;line-height:1.7">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys: walk · or click the ground<br>
+        Click a robot, or walk close and press <kbd>E</kbd>: scan its QR code<br>
+        <kbd>Space</kbd>: continue past a message / pause<br>
+        🎯 Finish your errand <b>and</b> see the incident through to clear a level. Cross only on a zebra crossing when its 🚶 light is green.<br>
+        Everyone has a body now: robots, people, wheelchairs and bikes can't pass through each other. You'll queue, overtake, or step into the bike lane.
+      </div>
+      <h2 style="margin-top:14px">Legend</h2>
+      <div class="legend">
+        <div><span class="dot" style="background:#2563eb"></span>Company A <span class="dot" style="background:#ea7a12"></span>Company B <span class="dot" style="background:#16a34a"></span>Company C</div>
+        <div><span class="dot" style="background:#7c3aed"></span>♿ wheelchair · <span class="dot" style="background:#db2777"></span>stroller · <span class="dot" style="background:#9ca3af"></span>older walker (slow) · <span class="dot" style="background:#64748b"></span>commuter · <span class="dot" style="background:#f97316"></span>jogger (fast)</div>
+        <div><span class="pill" style="background:#16a34a">GREEN</span> on route / priority <span class="pill" style="background:#0d9488">TEAL</span> yielding <span class="pill" style="background:#d97706">AMBER</span> waiting <span class="pill" style="background:#dc2626">RED</span> blocked / offline</div>
+        <div>🟢 green circle = keep-clear zone (people first) · 🟥 red box = blocked · dashed teal box = robot pull-over pocket</div>
+      </div>
+    </div>
+    <div class="card"><h2>Turning point inspector (protocol logic)</h2><div class="trace" id="trace"></div><div id="insp"></div></div>
+    <div class="card" id="supCard"><h2>City Grid console</h2><div id="fleet"></div><div id="arb" style="margin-top:10px"></div></div>
+    <div class="card"><h2 id="feedTitle">What's happening</h2><div class="feed" id="feed"></div></div>
+    <div class="card" style="grid-column:1/-1">
+      <h2>Your levels</h2><table id="cmp"></table>
+      <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:12px;align-items:start">
+        <input type="text" id="tester" placeholder="Tester ID (e.g. T4)">
+        <textarea id="notes" placeholder="Observer notes: what did they say aloud? where did they hesitate?"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn pri" id="saveRun">Save to test log</button><button class="btn" id="copyLog">Copy log</button></div>
+      </div>
+      <div class="small" id="logCount" style="margin-top:6px">0 sessions saved in this tab.</div>
+    </div>
+  </div>
+</div>
+<div class="foot">Precedents adapted: Open Mobility Foundation MDS, FAA UTM / EU U-space, Shenzhen SILAS, Meituan drone route management, Shanghai community grid management (网格化管理) and the 12345 citizen hotline. All companies, robots and incidents are fictional; street names set the scene only. Scale ≈ 1 m : 30 px (robots and people drawn slightly larger for legibility). v5 · revised after internal team playtest of v4.</div>
+
+<script>
+const W=1280,H=720;const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');const DPR=Math.min(2,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;
+const COL={A:'#2563eb',B:'#ea7a12',C:'#16a34a'},CO={A:'Company A',B:'Company B',C:'Company C'};
+const PILLC={green:'#16a34a',teal:'#0d9488',amber:'#d97706',red:'#dc2626',purple:'#7c3aed',grey:'#475569'};
+const RATE=20,ZB=1.2;
+
+/* ================= LEVELS ================= */
+const LV=[
+{n:1,type:'Wide two-way avenue',title:'Wide Two-Way Avenue',street:'Yan\'an Rd service avenue · residential',scn:'base',start:600,dl:640,
+ WW:1900,sw:300,lanes:4,lw:120,bike:60,swB:230,cws:[1000],bay:{x:1200,y:300},doors:{R:300,A:1550,B:560},stops:[{x:1500,side:'bot',label:'Bun shop 包子铺',done:'Breakfast baozi bought'}],
+ obst:[{x:620,y:150,w:90,h:50,t:'planter'},{x:1320,y:150,w:90,h:50,t:'planter'},{x:1700,y:150,w:90,h:50,t:'planter'}],
+ crowd:6,mix:[.2,.6,.2],cyc:2,amb:0,diff:[1,1,4],names:['Lao Wang Noodles 老王面馆','Lane houses 石库门','Fruit shop','Convenience store','Tea shop','Building 7 Offices','Pharmacy'],
+ errand:'Buy breakfast baozi at the bun shop across the avenue by 10:40 AM.',watch:'Plenty of space, but no shared rules. Two rival robots will still freeze at the curb ramp. Watch the wheelchair user.'},
+{n:2,type:'Narrow vendor pinch point',title:'Old-Town Pinch Point',street:'Changde Rd 常德路 · vendor lane',scn:'proto',start:700,dl:735,
+ WW:1900,sw:130,lanes:4,lw:120,bike:60,swB:200,cws:[1000],bay:{x:1150,y:176},doors:{R:300,A:1700,B:440},stops:[{x:1500,side:'bot',label:'Wet market 菜场',done:'Groceries picked up'}],
+ obst:[560,770,980,1190,1400].map((x,i)=>({x,y:140,w:x===1190?0:130,h:62,t:'stall',lab:['生煎','水果','早点','','菜'][i]})).filter(o=>o.w),
+ crowd:8,mix:[.25,.55,.2],cyc:2,amb:1,diff:[3,2,2],names:['Shengjian Stall 生煎','Lane 168 弄堂','Tailor','Barber','Dumplings','Building 7 Offices','Tea'],
+ errand:'Pick up groceries at the wet market across the street by 12:15 PM.',watch:'The road is wide but the sidewalk is a 2-metre pinch between vendor stalls. Two robots can\'t pass side by side. Watch the City Grid book time slots and use the pull-over pocket.'},
+{n:3,type:'6-lane boulevard + protected bike lane',title:'Commercial Boulevard',street:'Huashan Rd 华山路 · protected bike lane',scn:'disc',start:735,dl:770,
+ WW:1900,sw:260,lanes:6,lw:110,bike:60,buf:30,swB:240,cws:[1000],bay:{x:1200,y:270},doors:{R:300,A:1600,B:540},stops:[{x:1450,side:'bot',label:'Metro entrance 地铁口',done:'You made your train'}],
+ obst:[{x:600,y:150,w:110,h:44,t:'bikes'},{x:1380,y:150,w:110,h:44,t:'bikes'}],
+ crowd:12,mix:[.25,.45,.3],cyc:3,amb:2,diff:[4,3,4],names:['Noodle Bar 面馆','Bank','Phone store','Bakery','Bookshop','Building 7 Offices','Cinema'],
+ errand:'Cross the six-lane boulevard to the metro entrance by 12:50 PM.',watch:'A robot will lose its connection on the curb ramp. Only YOU can get help. Scan it and choose the fix that can actually move an offline robot.'},
+{n:4,type:'T-junction market plaza',title:'T-Junction Market Plaza',street:'Wuding Rd × Xikang Rd plaza 武定路',scn:'cluster',start:760,dl:795,
+ WW:1900,sw:230,lanes:4,lw:120,bike:60,swB:220,plaza:1,vroad:{x0:420,x1:700,mode:'T'},cws:[1000],bay:{x:1220,y:250},doors:{R:900,A:1650,B:1100},stops:[{x:1450,side:'bot',label:'Flower stall 花店',done:'Flowers bought'}],
+ obst:[{x:1300,y:120,w:70,h:70,t:'umbrella'},{x:1480,y:130,w:70,h:70,t:'umbrella'},{x:960,y:110,w:70,h:70,t:'umbrella'}],
+ crowd:12,mix:[.3,.45,.25],cyc:2,amb:2,diff:[4,4,3],names:['Market hall 市场','Snacks','Florist','Teahouse','Bakery','Building 7 Offices','Dim sum'],
+ errand:'Buy flowers at the stall across the plaza road by 1:15 PM.',watch:'Robots will pour into the plaza corner from three directions after a reroute: the side street, the avenue, and the crosswalk.'},
+{n:5,type:'Dual-crosswalk school corridor',title:'School & Transit Corridor',street:'Shaanxi North Rd 陕西北路 · school gate + bus stop',scn:'surge',start:925,dl:960,
+ WW:1900,sw:240,lanes:4,lw:120,bike:60,swB:240,cws:[800,1400],bay:{x:980,y:250},doors:{R:300,A:1700,B:520},stops:[{x:1100,side:'bot',label:'School gate 校门',done:'You met your little brother'}],
+ obst:[{x:1060,y:150,w:180,h:46,t:'shelter'}],
+ crowd:12,mix:[.5,.35,.15],cyc:2,amb:1,diff:[4,3,3],names:['Stationery','Clinic','Bus stop shops','Bakery','Book café','Building 7 Offices','Toy shop'],
+ errand:'Meet your little brother at the school gate across the street by 4:00 PM.',watch:'School is out: a surge of slow walkers (wheelchairs, strollers, grandparents) crosses at two crosswalks. Watch whether every robot holds, and what happens to one that doesn\'t.'},
+{n:6,type:'4-way mega-crossing',title:'Nanjing West Rd Mega-Crossing',street:'Nanjing West Rd × Shimen Rd 南京西路 · 4-way',scn:'proto',live:1,start:1110,dl:1150,
+ WW:2400,sw:260,lanes:6,lw:110,bike:60,swB:260,vroad:{x0:1560,x1:1900,mode:'X'},cws:[1000,1500,1960],bay:{x:1180,y:280},doors:{R:300,A:1380,B:520},
+ stops:[{x:1250,side:'bot',label:'Café ☕ pick up coffee',done:'Coffee picked up'},{x:2150,side:'top',label:'Office: deliver coffee',done:'Coffee delivered'}],
+ obst:[{x:700,y:150,w:110,h:44,t:'bikes'},{x:2050,y:150,w:0,h:0,t:'none'}].filter(o=>o.w),
+ crowd:18,mix:[.25,.45,.3],cyc:4,amb:3,diff:[4,4,4],names:['Dumpling House 饺子馆','Mall 商场','Luxury store','Coffee','Shoe store','Building 7 Offices','Hotel','Office tower'],
+ errand:'Two stops by 7:10 PM: ① pick up coffee at the café across Nanjing West Rd, ② carry it across Shimen Rd to the office.',watch:'Peak dinner rush on a 4-way mega-crossing. A normal robot encounter comes first, then random glitches keep arriving while you run your errand.'},
+];
+let lvl=LV[0],g,lvT0=0,unlocked=1,errand={i:0,done:0},lvDone=false,lvRes={},lateWarned=false,mode='campaign',lastScn=null,bikeWarned=false;
+let view='ped',paused=false,speed=1,modal=null;
+let simT=0,robots=[],npcs=[],peds=[],cycl=[],cars=[],player,I=null,incNo=103,liveNext=0,pulses=[],feed=[],results={},ratings=[],testLog=[],keys={},walkTo=null,ALL=[];
+let cam={z:ZB,zt:ZB,cx:400,cy:300,fx:0,fy:0,hold:0};
+let score=100,safety=0,choices={ok:0,bad:0},sayQ=[],honk=null,prevRoad=false,qrDone=false,ambT=1;
+
+/* ================= GEOMETRY ================= */
+function buildGeo(L){
+ const bt=140,y0=bt+L.sw,lw=L.lw,buf=L.buf||0,y1=y0+2*L.bike+2*buf+L.lanes*lw,swB=L.swB,WW=L.WW,WH=y1+swB+90;const v=L.vroad||null;
+ const segs=v?[[0,v.x0-120],[v.x1+120,WW]]:[[0,WW]];
+ const topB=segs.map((s,i)=>({x0:s[0],x1:s[1],y:(L.plaza&&i===1)?70:bt}));
+ const botB=(v&&v.mode==='X')?segs.map(s=>({x0:s[0],x1:s[1],y:y1+swB})):[{x0:0,x1:WW,y:y1+swB}];
+ const cws=L.cws.map(x=>({x:x-38,y:y0,w:76,h:y1-y0,cx:x,cy:(y0+y1)/2,main:1}));
+ if(v){cws.push({x:v.x0,y:bt+L.sw/2-38,w:v.x1-v.x0,h:76,cx:(v.x0+v.x1)/2,cy:bt+L.sw/2,main:0});if(v.mode==='X')cws.push({x:v.x0,y:y1+swB/2-38,w:v.x1-v.x0,h:76,cx:(v.x0+v.x1)/2,cy:y1+swB/2,main:0});}
+ const rx=L.cws[0],lane=y0-48,lane2=L.sw>=220?y0-115:lane;
+ const re=(v&&v.x0>rx)?{x:v.x0-60,corner:1}:{x:WW+40,corner:0};const le=(v&&v.x1<rx)?{x:v.x1+60,corner:1}:{x:-40,corner:0};
+ return {bt,y0,y1,lw,buf,swB,WW,WH,v,segs,topB,botB,cws,carTop:y0+L.bike+buf,carBot:y1-L.bike-buf,rx,rx2:L.cws[1]||null,lane,lane2,ramp:y0-24,wait:y0+30,spawnY:y1+80,re,le,bay:L.bay,R:L.doors.R,A:L.doors.A,B:L.doors.B};
+}
+function topAt(x){for(const s of g.topB)if(x>=s.x0&&x<=s.x1)return s.y;return 0;}
+function doorY(x){return topAt(x)+16;}
+function inBld(x,y,r){r=r||0;for(const s of g.topB)if(x+r>s.x0&&x-r<s.x1&&y-r<s.y)return true;for(const s of g.botB)if(x+r>s.x0&&x-r<s.x1&&y+r>s.y)return true;return false;}
+function inObst(x,y,r){r=r||0;for(const o of lvl.obst)if(x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h)return true;return false;}
+function inVroad(x,y){const v=g.v;return v&&x>v.x0&&x<v.x1&&(y<g.y0||(v.mode==='X'&&y>g.y1));}
+function inMain(x,y){return y>g.y0&&y<g.y1;}
+function inCar(x,y){return (y>g.carTop&&y<g.carBot)||inVroad(x,y);}
+function inBike(x,y){return (y>g.y0&&y<g.y0+lvl.bike)||(y>g.y1-lvl.bike&&y<g.y1);}
+function crossAt(x,y){for(const c of g.cws)if(x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h)return c;return null;}
+function sigMain(){return g.v?(simT%24)<12:(simT%22)<13;}
+function sigV(){return (simT%24)>=12;}
+function walkSig(c){return c.main?sigMain():sigV();}
+function robotOK(x,y){return x>-80&&x<g.WW+80&&!inBld(x,y,18)&&!inObst(x,y,18)&&(!(inMain(x,y)||inVroad(x,y))||!!crossAt(x,y));}
+function playerOK(x,y){return x>14&&x<g.WW-14&&y>14&&y<g.WH-14&&!inBld(x,y,13)&&!inObst(x,y,13);}
+function stopPos(st){return st.side==='bot'?{x:st.x,y:g.y1+g.swB/2}:{x:st.x,y:topAt(st.x)+50};}
+
+/* ================= CLOCK ================= */
+let tOff=0,sbScn=null,sbPre=null;
+function cmin(){return ((lvl.start+tOff+(simT-lvT0)*RATE/60)%1440+1440)%1440;}
+function setTime(m){m=((m%1440)+1440)%1440;tOff+=m-cmin();renderTop();renderSbPill();log('🧪 Clock set to '+fmt(m)+' · '+rushInfo(m).label,'warn');}
+function fmt(m){m=Math.floor(m);const h=Math.floor(m/60)%24,mm=m%60;return `${h%12||12}:${String(mm).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
+function rushInfo(m){if(m>=690&&m<810)return{f:2.2,label:'PEAK LUNCH RUSH 🔥',c:'peak'};if(m>=1050&&m<1200)return{f:2.5,label:'PEAK DINNER RUSH 🔥',c:'peak'};if(m>=915&&m<965)return{f:2,label:'SCHOOL-OUT RUSH 🎒',c:'peak'};if((m>=660&&m<690)||(m>=1020&&m<1050))return{f:1.5,label:'RUSH BUILDING',c:'build'};return{f:1,label:'OFF-PEAK',c:'off'};}
+function clock(){return fmt(cmin());}
+
+/* ================= ENTITIES & COLLISION ================= */
+function addRobot(name,co,x,y,cargo){const r={kind:'robot',name,co,col:COL[co],x,y,r:22,path:[],speed:80,status:'ok',pill:null,ov:null,h:Math.PI,cargo,blk:0,due:cmin()+(/noodle|dumpling|hot/.test(cargo)?14:24)*({off:1.3,build:0.9,peak:0.6}[rushInfo(cmin()).c])};robots.push(r);return r;}
+function addNpc(kind,x,y,o){const r={wheel:18,stroller:16,elder:13,worker:15,kid:11}[kind]||13;const n=Object.assign({kind,x,y,r,path:[],speed:45,pill:null,state:'go',delay:0},o||{});npcs.push(n);return n;}
+function kill(e){if(!e)return;robots=robots.filter(r=>r!==e);npcs=npcs.filter(n=>n!==e);}
+function go(e,pts,sp){e.path=pts.map(p=>({x:p[0],y:p[1]}));if(sp)e.speed=sp;}
+function idle(e){return !e||!e.path.length;}
+function pill(e,t,c){e.pill=t?[t,c||'grey']:null;}
+function gridOn(){return I?I.sc.grid:lvl.scn!=='base';}
+function blockerAt(e,nx,ny){for(const o of ALL){if(o===e||o===e.pair||o.ghost)continue;const m=e.r+o.r;const dN=Math.hypot(nx-o.x,ny-o.y);if(dN<m){const dO=Math.hypot(e.x-o.x,e.y-o.y);if(dN<dO-0.01)return o;}}return null;}
+function isHuman(o){return o===player||o.kind==='ped'||o.kind==='wheel'||o.kind==='elder'||o.kind==='stroller'||o.kind==='kid'||o.kind==='worker';}
+function updRobot(r,dt){
+ if(r.failT>0){r.failT-=dt;r.ov=['✗ COMMAND FAILED: OFFLINE','red'];return;}
+ if(r.yieldT>0){r.yieldT-=dt;r.ov=['YIELDING TO YOU','teal'];return;}
+ if(r.status==='disc'||!r.path.length){r.ov=null;r.blk=0;return;}
+ const p=r.path[0],dx=p.x-r.x,dy=p.y-r.y,d=Math.hypot(dx,dy),s=Math.min(d,r.speed*dt);
+ if(d<1){r.path.shift();return;}
+ const ux=dx/d,uy=dy/d,nx=r.x+ux*s,ny=r.y+uy*s;const b=blockerAt(r,nx,ny);
+ if(!b){r.x=nx;r.y=ny;r.h=Math.atan2(dy,dx);r.blk=0;r.ov=null;if(d<=s+0.5)r.path.shift();return;}
+ r.blk+=dt;
+ if(r.status!=='manual'){for(const sd of [1,-1]){const sx=r.x-uy*sd*r.speed*dt*0.9+ux*s*0.3,sy=r.y+ux*sd*r.speed*dt*0.9+uy*s*0.3;if(r.blk>0.4&&robotOK(sx,sy)&&!blockerAt(r,sx,sy)){r.x=sx;r.y=sy;r.ov=[isHuman(b)?'REROUTING AROUND PERSON':'REROUTING AROUND ROBOT','teal'];return;}}}
+ r.ov=isHuman(b)?(gridOn()?['YIELDING TO PEDESTRIAN','teal']:['OBSTACLE: STOPPED','amber']):b.kind==='robot'?['WAITING: ROBOT AHEAD','amber']:['WAITING','amber'];
+ if(b.kind==='ped'&&r.blk>2&&!b.det&&b.t!=='wheel'){b.det=1;b.detT=0;}if(b.kind==='ped'&&r.blk>4){b.dir=Math.sign(b.x-r.x)||1;}
+ if(r.amb&&r.blk>6)r.gone=1;if(r.blk>4&&(r.x<140||r.x>g.WW-140||r.y<120)&&r.path.length&&(r.path[r.path.length-1].x<0||r.path[r.path.length-1].x>g.WW||r.path[r.path.length-1].y<0)){r.x=r.path[r.path.length-1].x;r.y=r.path[r.path.length-1].y;r.path=[];}
+}
+function stepNpc(n,dt){if(n.delay>0){n.delay-=dt;return;}if(!n.path.length)return;const p=n.path[0],dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy),s=Math.min(d,n.speed*dt);if(d<1){n.path.shift();return;}
+ const nx=n.x+dx/d*s,ny=n.y+dy/d*s;const b=blockerAt(n,nx,ny);if(b){n.blk=(n.blk||0)+dt;if(n.blk>0.5){for(const sd of [1,-1]){const sx=n.x-dy/d*sd*s,sy=n.y+dx/d*sd*s;if(!blockerAt(n,sx,sy)&&!inBld(sx,sy,n.r)&&!inObst(sx,sy,n.r)){n.x=sx;n.y=sy;return;}}}return;}
+ n.blk=0;n.x=nx;n.y=ny;if(d<=s+0.5)n.path.shift();}
+/* ambient pedestrians with mixed speeds */
+const PT={wheel:{r:17,v:[20,26],c:'#7c3aed',g:'♿'},stroller:{r:15,v:[26,32],c:'#db2777',g:'👶'},elder:{r:13,v:[20,28],c:'#9ca3af',g:''},std:{r:12,v:[40,55],c:'#64748b',g:''},fast:{r:12,v:[80,100],c:'#f97316',g:''}};
+function pickType(){const m=lvl.mix,u=Math.random();if(u<m[0])return ['wheel','stroller','elder','elder'][Math.floor(Math.random()*4)];if(u<m[0]+m[1])return 'std';return 'fast';}
+function bandFor(top,x){if(top){const y=topAt(x)||g.bt;return [y+16,g.y0-16];}return [g.y1+16,g.y1+g.swB-16];}
+function spawnPed(){const top=Math.random()<.55;const seg=top?g.segs[Math.floor(Math.random()*g.segs.length)]:(g.v&&g.v.mode==='X'?g.segs[Math.floor(Math.random()*2)]:[0,g.WW]);
+ const t=pickType(),T=PT[t];const dir=Math.random()<.5?1:-1;const x=dir>0?seg[0]+10:seg[1]-10;
+ for(let k=0;k<12;k++){const b=bandFor(top,x),y=b[0]+Math.random()*(b[1]-b[0]);if(!inObst(x,y,T.r)&&!blockerAt({x,y,r:T.r},x,y)){peds.push({kind:'ped',t,x,y,r:T.r,v:T.v[0]+Math.random()*(T.v[1]-T.v[0]),dir,lane:y,top,seg,blk:0,det:0});return;}}}
+function updPed(p,dt){
+ const ty=p.det?(p.top?g.y0+lvl.bike/2:g.y1-lvl.bike/2):p.lane;const dx=p.dir*p.v*dt;const dy=Math.max(-p.v*dt,Math.min(p.v*dt,ty-p.y));
+ const ok=(x,y)=>!inObst(x,y,p.r)&&!inBld(x,y,p.r)&&(p.det||!(inMain(x,y)||inVroad(x,y)))&&!(inVroad(x,y)&&!crossAt(x,y));
+ const nx=p.x+dx,ny=p.y+dy;
+ if(ok(nx,ny)&&!blockerAt(p,nx,ny)){p.x=nx;p.y=ny;p.blk=Math.max(0,p.blk-dt);if(p.det){p.detT+=dt;if(p.detT>4&&!blockerAt(p,p.x+p.dir*40,p.lane))p.det=0;}}
+ else{p.blk+=dt;let moved=false;for(const sd of [1,-1]){const sy=p.y+sd*p.v*dt*1.5;const b=bandFor(p.top,p.x);if((p.det||(sy>b[0]&&sy<b[1]))&&ok(p.x+dx*.3,sy)&&!blockerAt(p,p.x+dx*.3,sy)){p.y=sy;p.x+=dx*.3;p.lane=p.det?p.lane:sy;moved=true;break;}}
+  if(!moved&&p.blk>1.8&&!p.det&&p.t!=='wheel'){p.det=1;p.detT=0;}
+  if(p.blk>5){p.dir*=-1;p.blk=0;p.det=0;}}
+ if(p.x<p.seg[0]+6||p.x>p.seg[1]-6){p.dir=p.x<p.seg[0]+6?1:-1;}
+}
+function initStreet(){
+ cars=[];const n=lvl.lanes;for(let i=0;i<n;i++){const y=g.carTop+g.lw*(i+.5),dir=i<n/2?-1:1;for(let j=0;j<2;j++)cars.push({x:Math.random()*g.WW,y,v:dir*(110+Math.random()*30),vert:0,c:['#94a3b8','#e5e7eb','#cbd5e1','#9fb4c7','#f1f5f9','#1f2937'][Math.floor(Math.random()*6)]});}
+ if(g.v){const nV=Math.max(2,Math.floor((g.v.x1-g.v.x0)/110));for(let i=0;i<nV;i++){const x=g.v.x0+(g.v.x1-g.v.x0)*(i+.5)/nV,dir=i<nV/2?1:-1;const segs=[[-80,g.y0-12]];if(g.v.mode==='X')segs.push([g.y1+12,g.WH+80]);segs.forEach(s=>cars.push({x,y:s[0]+Math.random()*(s[1]-s[0]),v:dir*(100+Math.random()*30),vert:1,seg:s,c:'#cbd5e1'}));}}
+ cycl=[];for(let i=0;i<lvl.cyc;i++){const top=i%2===0;cycl.push({kind:'cyc',x:Math.random()*g.WW,y:top?g.y0+lvl.bike/2:g.y1-lvl.bike/2,r:12,v:(top?-1:1)*(120+Math.random()*40),bell:0});}
+ peds=[];for(let i=0;i<lvl.crowd;i++){spawnPed();const p=peds[peds.length-1];if(p)p.x=p.seg[0]+Math.random()*(p.seg[1]-p.seg[0]);}
+}
+
+/* ================= PLAYER ================= */
+function updPlayer(dt){
+ let vx=0,vy=0;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;
+ if(vx||vy)walkTo=null;else if(walkTo){const dx=walkTo.x-player.x,dy=walkTo.y-player.y,d=Math.hypot(dx,dy);if(d<4)walkTo=null;else{vx=dx/d;vy=dy/d;}}
+ if(!vx&&!vy)return;const n=Math.hypot(vx,vy),sp=165*dt;const nx=player.x+vx/n*sp,ny=player.y+vy/n*sp;const ox=player.x,oy=player.y;
+ if(playerOK(nx,player.y)&&!blockerAt(player,nx,player.y))player.x=nx;if(playerOK(player.x,ny)&&!blockerAt(player,player.x,ny))player.y=ny;
+ if(player.x===ox&&player.y===oy&&walkTo){walkTo.st=(walkTo.st||0)+dt;if(walkTo.st>1.5)walkTo=null;}
+ checkPlayer();
+}
+function addScore(d){score=Math.max(0,Math.min(100,score+d));}
+function checkPlayer(){
+ const c=crossAt(player.x,player.y),car=inCar(player.x,player.y);
+ if(car&&(!c||(!walkSig(c)&&!prevRoad)))nearMiss(!!c);else{prevRoad=car||inBike(player.x,player.y)&&!!c;
+  if(inBike(player.x,player.y)&&!c&&!bikeWarned){bikeWarned=true;say('warn','🔔 You stepped into the bike lane. Cyclists ride fast here and have right of way. Fine for a quick detour around a blocked sidewalk, but get back on the sidewalk soon.');log('You stepped into the bike lane','warn');}}
+ const st=lvl.stops[errand.i];if(st&&!errand.done){const p=stopPos(st);if(Math.hypot(player.x-p.x,player.y-p.y)<55){errand.i++;
+  if(errand.i<lvl.stops.length){say('ok',`✓ ${st.done}! Next stop: ${lvl.stops[errand.i].label}.`);log(st.done,'ok');}
+  else{errand.done=1;errand.at=cmin();const late=errand.at>lvl.dl;say('ok',`✓ ${st.done}! ${late?`You were ${Math.ceil(errand.at-lvl.dl)} min late.`:`On time, with ${Math.floor(lvl.dl-errand.at)} min to spare.`} ${I?'An incident is still happening. See it through (or help!) to finish the level.':''}`);log('Errand complete','ok');}}}
+ if(I&&I.key==='disc'&&I.a.B&&I.a.B.status==='disc'&&!I.f.help){const d=Math.hypot(player.x-g.rx,player.y-g.y0);if(d<190)I.f.near=1;else if(I.f.near&&d>380&&!I.f.walked){I.f.walked=1;addScore(-10);say('warn',`You walked past the blocked ramp without helping. The wheelchair user is still stuck in the bike lane (${Math.round(simT-I.f.discT0)} s and counting). Accessibility −10.`);log('You walked past the blocked ramp','danger');}}
+}
+function nearMiss(onCross){safety++;addScore(-5);walkTo=null;keys={};prevRoad=false;
+ if(inVroad(player.x,player.y)){player.x=player.x<(g.v.x0+g.v.x1)/2?g.v.x0-16:g.v.x1+16;}else{player.y=player.y<(g.y0+g.y1)/2?g.y0-16:g.y1+16;}
+ let car=cars[0];cars.forEach(c=>{if(Math.hypot(c.x-player.x,c.y-player.y)<Math.hypot(car.x-player.x,car.y-player.y))car=c;});honk={x:car.x,y:car.y,t:2.5};horn();
+ say('danger',onCross?'🚗 HONK! Unsafe crossing: this crossing\'s pedestrian light is red. You were pushed back to the curb. Wait for the green 🚶 signal.':'🚗 HONK! Unsafe crossing! Cars do not yield outside zebra crossings. You were pushed back to the curb. Find a crosswalk.');log('Near miss: you stepped into traffic','danger');}
+function horn(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=horn.ac||(horn.ac=new A());const o=a.createOscillator(),gn=a.createGain();o.type='square';o.frequency.value=392;gn.gain.value=.05;o.connect(gn);gn.connect(a.destination);o.start();o.stop(a.currentTime+.45);}catch(e){}}
+
+/* ================= MESSAGES ================= */
+function log(msg,kind){feed.push({t:cmin(),msg,kind:kind||''});renderFeed();}
+function say(kind,txt,tag){sayQ.push([kind,txt,tag||'']);}
+function showSay(){const q=sayQ.shift();modal='say';$('banner').className='show '+q[0];$('bannerTxt').textContent=q[1];$('stepNo').textContent=q[2];}
+function hideSay(){$('banner').classList.remove('show');if(modal==='say')modal=null;}
+function contSay(){hideSay();cv.focus();}
+function status(t){$('statusLine').textContent=t||'';}
+function focus(x,y,zoom){pulses.push({x,y,t:0});if(zoom!==false){cam.fx=x;cam.fy=y;cam.zt=1.45;cam.hold=2.6;}}
+let toastTO;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>$('toast').classList.remove('show'),2200);}
+
+/* ================= SCENARIO SCRIPTS ================= */
+function fromRight(name,co,cargo,pts){const re=g.re;const r=addRobot(name,co,re.x,re.corner?-40:g.lane,cargo);go(r,(re.corner?[[re.x,g.lane]]:[]).concat(pts));return r;}
+function toRight(r,pre){const re=g.re;go(r,(pre||[]).concat(re.corner?[[re.x,g.lane],[re.x,-60]]:[[g.WW+60,g.lane]]));}
+function fromLeft(name,co,cargo,pts,k){const le=g.le;const r=addRobot(name,co,le.corner?le.x:-40-k*110,le.corner?-40-k*110:g.lane,cargo);go(r,(le.corner?[[le.x,g.lane]]:[]).concat(pts));return r;}
+function toLeft(r,pre){const le=g.le;go(r,(pre||[]).concat(le.corner?[[le.x,g.lane],[le.x,-60]]:[[-60,g.lane]]));}
+function osc(A,B){const ph=I.bt%3,ax=g.rx-110,bx=g.rx;
+ if(ph<0.6){const k=ph/0.6;A.x=ax+k*14;B.x=bx-k*14;A.y=g.lane;B.y=g.ramp;pill(A,'ADVANCING…','amber');pill(B,'ADVANCING…','amber');}
+ else if(ph<1.8){pill(A,'DEADLOCK: FROZEN','red');pill(B,'DEADLOCK: FROZEN','red');}
+ else{const k=(ph-1.8)/1.2,s=Math.sin(Math.PI*k)*28;A.x=ax+14-k*14;B.x=bx-14+k*14;A.y=g.lane-s;B.y=g.ramp-s;pill(A,'DODGING… SAME SIDE','amber');pill(B,'DODGING… SAME SIDE','amber');}}
+function regBeats(){return[
+ {title:'The trip is registered',bk:'ok',bt:'Robot A registers its route with the City Grid before leaving.\n\nAnti-Hoarding Rule: Company B tried to lock this sidewalk 40 mins ahead of time. City Grid blocked it so no company can hog public space.',
+  who:'The City Grid checks every route. Companies can only submit routes.',rule:'Anti-hoarding: a robot can only claim a stretch of sidewalk if it will be there within 3 minutes and is already on its way. Locking it earlier is blocked. On narrow sidewalks the Grid books one-direction time slots.',when:'ante',cant:'No company can lock public sidewalk ahead of time.',can:'Each company keeps its own navigation AI. Only route + timing are shared.',fail:'If the Grid is unreachable, a robot may only creep at 3 km/h and must give way to everything.',ped:'Robot screens: "Route registered ✓".',
+  enter(){const A=I.a.A=addRobot('A-17','A',g.R,doorY(g.R),'hot noodles');go(A,[[g.R,g.lane],[g.rx-300,g.lane]]);const B=I.a.B=fromRight('B-04','B','bubble tea',[[g.bay.x+110,g.lane]]);pill(A,'ROUTE REGISTERED ✓','green');pill(B,'40-MIN LOCK BLOCKED ✗','red');I.f.routes=1;log('A-17 registered its route','ok');log('Company B tried to lock the sidewalk 40 min early: blocked','warn');},
+  tick(){if(I.bt>3&&I.a.B.pill&&I.a.B.pill[1]==='red')pill(I.a.B,'ROUTE REGISTERED ✓','green');},done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'The Grid spots a conflict',bk:'warn',get bt(){return lvl.sw<200?'City Grid: this sidewalk is only 2 m wide between the stalls. Two robots physically cannot pass here, so the Grid will book one robot\'s time slot first.':'City Grid: these two robots are heading for the same curb-ramp corner at the same moment.';},
+  who:'The City Grid\'s conflict detector, using registered routes and live robot positions.',rule:'Routes overlap where there\'s room for only one robot, so the Grid assigns a time slot and a pull-over pocket.',when:'real',cant:'Neither robot may enter the shared stretch until the Grid decides (under 1 s).',can:'The Grid can tell a robot to pull over, wait, or detour.',fail:'A robot that doesn\'t answer within 2 s is treated as offline (Level 3).',ped:'Both screens: "Waiting for Grid".',
+  enter(){pill(I.a.A,'WAITING FOR GRID','amber');pill(I.a.B,'WAITING FOR GRID','amber');I.f.zone='amber';focus(g.rx,g.lane);log('Conflict spotted','warn');},done:()=>I.bt>2.5},
+];}
+const SC={
+base:{name:'Baseline: no protocol',grid:false,receipt:()=>'No city record. Company A and Company B each blame the other.',beats:[
+ {title:'Two robots, two secret plans',bk:'info',bt:'Robot A (Company A) and Robot B (Company B) are heading for the same curb-ramp corner. Neither can see the other\'s plan, even on this wide sidewalk.',
+  who:'Each company\'s own navigation AI, separately.',rule:'Each company follows its own private rules.',when:'none',cant:'Nobody outside each company knows the plan.',can:'Robots can go anywhere, anytime.',fail:'There\'s no shared system, so nothing to fall back on.',ped:'Two robots. No idea where they\'re going.',
+  enter(){const A=I.a.A=addRobot('A-17','A',g.R,doorY(g.R),'hot noodles');go(A,[[g.R,g.lane],[g.rx-110,g.lane]]);I.a.B=fromRight('B-04','B','bubble tea',[[g.rx+60,g.lane],[g.rx,g.ramp]]);log('A-17 and B-04 set off. Routes not shared.');},done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'Both robots stop',bk:'warn',bt:'Both robots see "something in the way" and stop. Neither knows who should go first.',
+  who:'Each robot alone.',rule:'Company A: stop if something is within 2 m. Company B: the same.',when:'real',cant:'Robots are limited only by their own company\'s safety rule.',can:'Both keep trying to reach their own goal.',fail:'Two private rule sets clash. Nobody referees.',ped:'Two robots stop for no visible reason.',
+  enter(){pill(I.a.A,'OBSTACLE: STOPPED','amber');pill(I.a.B,'OBSTACLE: STOPPED','amber');I.f.zone='red';I.f.ramp=1;focus(g.rx,g.lane);},done:()=>I.bt>2.5},
+ {title:'Deadlock on the curb ramp',bk:'danger',bt:'Deadlock: both robots advance, freeze, then dodge to the SAME side, again and again. Width doesn\'t help when nobody coordinates. Robot B is sitting on the curb ramp.',
+  who:'Still nobody.',rule:'Both companies use "wait 3 s, retry, dodge right", so the robots mirror each other forever.',when:'real',cant:'The wheelchair user can\'t get up the ramp.',can:'The robots can retry forever.',fail:'Deadlock. Each robot is "safe" alone; together they block the ramp.',ped:'Its QR code only opens an app download page.',
+  enter(){const w=I.a.W=addNpc('wheel',g.rx,g.spawnY,{speed:38});go(w,[[g.rx,g.wait]]);log('A wheelchair user is crossing toward the ramp');},
+  tick(){osc(I.a.A,I.a.B);const w=I.a.W;if(idle(w)&&w.state==='go'){w.state='wait';focus(g.rx,g.wait);log('Wheelchair user stuck in the bike lane below the ramp','danger');}},done:()=>I.bt>14},
+ {title:'Nobody is in charge',bk:'danger',bt:'The wheelchair user gives up and rides along the bike lane to look for another ramp. Cyclists have to brake behind them. Nobody is responsible.',
+  who:'Nobody.',rule:'No shared rule. The only way to complain is the 12345 city hotline, afterward.',when:'post',cant:'Pedestrians have no way to act.',can:'The robots keep retrying.',fail:'Company A blames Company B, and Company B blames Company A.',ped:'Frozen robots and nobody to ask.',
+  enter(){const w=I.a.W;w.state='gone';pill(w,'FORCED INTO BIKE LANE','red');go(w,[[g.rx-40,g.wait],[-60,g.wait]],40);log('Wheelchair user forced into the bike lane','danger');},tick(){osc(I.a.A,I.a.B);},done:()=>I.bt>8},
+ {title:'75 seconds later, Company B steps in',bk:'info',bt:'⏩ 75 seconds later: Company B\'s remote operator finally backs Robot B up.',
+  who:'A Company B employee, after a customer complaint.',rule:'Company B\'s private policy.',when:'post',cant:'',can:'Company B moves only its own robot.',fail:'The cause is still disputed.',ped:'One robot suddenly backs off.',
+  enter(){I.m.extra=75;lvT0-=75/RATE;const A=I.a.A,B=I.a.B;A.y=g.lane;pill(B,'REMOTE OPERATOR','purple');pill(A,'WAITING','amber');go(B,[[g.rx+60,g.lane-30],[g.bay.x,g.bay.y]]);log('[75 s later] Company B operator takes control');},done:()=>idle(I.a.B)},
+ {title:'Late delivery, no record',bk:'info',bt:'Robot A delivers late. No record exists that anyone could check.',
+  who:'Company A\'s AI resumes.',rule:'Private rules only.',when:'none',cant:'',can:'',fail:'No incident record exists.',ped:'Nothing to report and no one to report to.',
+  enter(){I.f.ramp=0;I.f.zone=null;pill(I.a.A,null);go(I.a.A,[[g.A,g.lane],[g.A,doorY(g.A)]]);},
+  tick(){const A=I.a.A,B=I.a.B;if(A.x>g.bay.x+60&&!I.f.bgo){I.f.bgo=1;pill(B,null);go(B,[[g.bay.x,g.lane2],[g.B,g.lane2],[g.B,doorY(g.B)]]);}if(idle(A)&&!I.f.dl){I.f.dl=1;pill(A,'DELIVERED (LATE)','grey');}},done:()=>I.f.dl&&I.bt>2},
+]},
+proto:{name:'Protocol: tight-space arbitration',grid:true,receipt:()=>`Logged to City Grid • Incident #${I.no} • No fault: everyone followed the rules`,beats:[...regBeats(),
+ {title:'The Grid books a time slot',bk:'ok',bt:'Robot A gets the first slot. Robot B tucks into the pull-over pocket: it has space right there and its drinks can wait. Being first to book doesn\'t earn priority.',
+  who:'The City Grid, using a public formula.',rule:'Whoever can pull over most easily does so. Points come from pull-over space nearby, how long the food can wait, and how often the company already had priority today.',when:'real',cant:'Robot B can\'t enter the shared stretch until A\'s slot ends.',can:'Robot A goes first, slowly. Company B earns a yield credit.',fail:'Appeals are handled afterward from the log.',ped:'"Yielding to Robot A" / "Priority granted".',
+  enter(){I.f.arb=1;const A=I.a.A,B=I.a.B;B.status='yield';pill(B,'YIELDING: IN POCKET','teal');pill(A,'PRIORITY SLOT 1','green');go(B,[[g.bay.x,g.lane],[g.bay.x,g.bay.y]]);go(A,[[g.rx-110,g.lane]]);log('Grid: A-17 gets slot 1, B-04 waits in the pocket','ok');},done:()=>idle(I.a.A)&&idle(I.a.B)},
+ {title:'People always go first',bk:'ok',bt:'City rule: robots keep clear of the curb ramp while someone is using it. People never wait for robots.',
+  who:'A fixed city rule no company can negotiate.',rule:'Robots stay 3 m back from ramps and crosswalks whenever a person is within 10 m.',when:'real',cant:'Both robots wait outside the green circle.',can:'The wheelchair user gets the ramp straight away.',fail:'A robot that doesn\'t wait is flagged and its company penalized.',ped:'"Holding for pedestrian".',
+  enter(){I.f.keep=1;I.f.zone=null;const A=I.a.A;A.status='hold';pill(A,'HOLDING FOR PEDESTRIAN','amber');pill(I.a.B,'WAITING IN POCKET','teal');const w=I.a.W=addNpc('wheel',g.rx,g.spawnY,{speed:40});go(w,[[g.rx,g.ramp],[g.rx,doorY(g.rx)+30]]);focus(g.rx,g.y0);log('Keep-clear zone on','ok');},done:()=>idle(I.a.W)},
+ {title:'Everyone moves on',bk:'ok',bt:'The ramp is clear. Robot A delivers on time, then Robot B gets its slot.',
+  who:'The Grid lifts the hold.',rule:'The hold lifts 2 s after the ramp is clear.',when:'post',cant:'Companies can\'t edit the record.',can:'Anyone can look up the incident number.',fail:'Appeals use the logged scores.',ped:'Screens go back to "On route".',
+  enter(){I.f.keep=0;kill(I.a.W);const A=I.a.A;A.status='ok';pill(A,'ON ROUTE','green');go(A,[[g.A,g.lane],[g.A,doorY(g.A)]]);},
+  tick(){const A=I.a.A,B=I.a.B;if(A.x>g.bay.x+70&&!I.f.bgo){I.f.bgo=1;B.status='ok';pill(B,'SLOT 2: ON ROUTE','green');go(B,[[g.bay.x,g.lane],[g.B,g.lane],[g.B,doorY(g.B)]]);}if(idle(A)&&!I.f.dl){I.f.dl=1;pill(A,'DELIVERED ON TIME','green');}},done:()=>I.f.dl&&I.bt>2},
+]},
+disc:{name:'Glitch: curb-ramp disconnect',grid:true,receipt:()=>`Logged to City Grid • Incident #${I.no} • Company B responsible (robot lost connection on a curb ramp)`,beats:[...regBeats(),
+ {title:'Robot B freezes on the curb ramp',bk:'danger',bt:'⚠ Robot B lost its connection and froze ON the curb ramp. A wheelchair user is coming. Walk over and press E (or click the robot) to scan its QR code.',
+  who:'Nobody can steer Robot B remotely, so control has to pass to a person: you.',rule:'An offline robot can\'t receive commands. Only a human (a Public Security street marshal) can move it.',when:'real',cant:'Robot A must wait. Robot B can\'t be steered remotely.',can:'Any pedestrian can scan it and escalate. Each report is time-stamped.',fail:'Remote commands fail → a human must come in person.',ped:'Scan Robot B and choose the fix that can actually move an offline robot.',
+  enter(){const A=I.a.A,B=I.a.B;go(B,[[g.rx+60,g.lane],[g.rx,g.ramp]]);go(A,[[g.rx-110,g.lane]]);A.status='hold';pill(A,'HOLDING: PATH BLOCKED','amber');pill(B,'ON ROUTE','green');},
+  tick(){const B=I.a.B;
+   if(idle(B)&&B.status!=='disc'&&!I.f.discT0){B.status='disc';pill(B,'OFFLINE: FROZEN ON RAMP','red');I.f.ramp=1;I.f.zone='ramp';I.f.discT0=simT;focus(g.rx,g.y0);say('danger',this.bt,'Turning point');log('B-04 lost its connection and froze on the curb ramp','danger');const w=I.a.W=addNpc('wheel',g.rx,g.spawnY,{speed:38});go(w,[[g.rx,g.wait]]);}
+   const w=I.a.W;if(w&&idle(w)&&w.state==='go'&&!I.f.cleared)w.state='wait';
+   if(I.f.discT0&&!I.f.help){const t=simT-I.f.discT0;
+    if(lvl.live&&t>60){log('Nobody escalated. After 60 s the Grid called a marshal itself','warn');say('warn','Nobody escalated, so after 60 seconds the City Grid called a street marshal by itself. That was a long wait for the wheelchair user.');dispatch();}
+    else if(!lvl.live){for(const x of [20,45,75])if(t>x&&!(I.f.nud||(I.f.nud={}))[x]){I.f.nud[x]=1;say('warn',`The wheelchair user is still stuck in the bike lane (${x} s). Robot B is offline and won't move by itself. Scan it and choose the fix that brings a human.`);}}}
+   const K=I.a.K;if(K&&idle(K)&&!I.f.push){I.f.push=1;B.status='manual';B.pair=K;K.pair=B;pill(B,'MARSHAL MOVING ROBOT','purple');pill(K,'MANUAL RELEASE','purple');go(B,[[g.rx+60,g.lane-10],[g.bay.x,g.lane],[g.bay.x,g.bay.y]],45);go(K,[[g.rx+110,g.lane],[g.bay.x+50,g.lane+10],[g.bay.x+55,g.bay.y+30]],45);say('ok','👮 The street marshal uses Robot B\'s manual release and pushes it off the ramp into the pull-over pocket.');}
+   if(I.f.push&&idle(B)&&!I.f.cleared){I.f.cleared=1;pill(B,'OUT OF SERVICE','red');}},
+  done:()=>!!I.f.cleared},
+ {title:'Ramp clear: the wheelchair user crosses',bk:'ok',bt:'The ramp is clear. Now the wheelchair user crosses safely, then Robot A continues.',
+  who:'The Grid releases Robot A once the wheelchair user is through.',rule:'The keep-clear circle stays on until the ramp user reaches the sidewalk.',when:'post',cant:'Robot B stays out of service until Company B files a fault report (24 h).',can:'You get a receipt showing who is responsible.',fail:'Repeated faults trigger a review of Company B\'s city license.',ped:'Accountability receipt on your phone.',
+  enter(){I.f.ramp=0;I.f.zone=null;I.f.keep=1;I.f.clearT=simT-I.f.discT0;const w=I.a.W;w.state='go';pill(w,null);go(w,[[g.rx,g.ramp],[g.rx,doorY(g.rx)+30]]);const K=I.a.K;K.pair=null;go(K,[[g.bay.x+90,g.lane2],[g.WW+60,g.lane2]],70);pill(K,null);log('Ramp cleared '+Math.round(I.f.clearT)+' s after the freeze','ok');},
+  tick(){const A=I.a.A,w=I.a.W;if(!I.f.ago&&w.y<g.ramp-50){I.f.ago=1;I.f.keep=0;A.status='ok';pill(A,'ON ROUTE','green');go(A,[[g.A,g.lane],[g.A,doorY(g.A)]]);}if(I.f.ago&&idle(A)&&!I.f.dl){I.f.dl=1;pill(A,'DELIVERED','green');}},done:()=>I.f.dl&&I.bt>1.5},
+]},
+cluster:{name:'Glitch: multi-robot fleet cluster',grid:true,receipt:()=>`Logged to City Grid • Incident #${I.no} • Rerouting apps of Companies A, B and C flagged: must check sidewalk space before rerouting`,beats:[
+ {title:'Five robots converge from three directions',bk:'danger',bt:'⚠ A road closure makes five delivery apps reroute through this corner at once: from the side street, along the avenue, and up the crosswalk.',
+  who:'Each company\'s rerouting AI, separately and all at once.',rule:'Each app picks the shortest detour, and they all pick the same corner. Company C also tried to pre-lock the plaza 30 min early: blocked.',when:'real',cant:'',can:'',fail:'Robots meet nose to nose. Nobody can pass, people included.',ped:'A wall of robots at the curb ramp.',
+  enter(){const a=I.a;a.R1=fromLeft('A-21','A','dumplings',[[g.rx-70,g.lane]],0);a.R2=fromLeft('A-33','A','rice bowl',[[g.rx-170,g.lane]],1);a.R5=fromLeft('C-05','C','salad',[[g.rx-270,g.lane]],2);
+   a.R3=fromRight('C-02','C','groceries',[[g.rx+60,g.lane]]);a.R4=addRobot('B-09','B',g.rx,g.spawnY,'coffee');go(a.R4,[[g.rx,g.ramp]]);log('Road closure: 5 robots converge on one corner','danger');},
+  tick(){const a=I.a;if(!I.f.jam&&[a.R1,a.R2,a.R3,a.R4,a.R5].every(r=>idle(r)||r.blk>1)){I.f.jam=1;I.f.jamT=simT;I.f.zone='jam';[a.R1,a.R3,a.R4].forEach(r=>pill(r,'JAMMED','red'));[a.R2,a.R5].forEach(r=>pill(r,'STUCK BEHIND','amber'));focus(g.rx,g.lane);}},
+  done:()=>I.f.jam&&simT-I.f.jamT>3},
+ {title:'The Grid takes over: capacity + direction',bk:'ok',bt:'City Grid rule: at most 2 robots at a corner, moving the same way. The robot on the crosswalk waits on the far side, the one by the pocket pulls in, and the eastbound queue goes first.',
+  who:'The City Grid. Company rerouting apps are paused for this corner.',rule:'Capacity limit: 2 robots per tight spot, one direction at a time. Pre-locks don\'t count, so position and pull-over space decide.',when:'real',cant:'No company may send more robots in until it clears.',can:'The Grid can order robots to back up, wait or detour.',fail:'A robot that ignores the order is treated as offline: a marshal is called.',ped:'People walking through still go first.',
+  enter(){const a=I.a;I.f.arb=2;pill(a.R4,'WAITING ON FAR SIDE','teal');go(a.R4,[[g.rx,g.y1+50]]);pill(a.R3,'PULLING INTO POCKET','teal');go(a.R3,[[g.bay.x,g.lane],[g.bay.x,g.bay.y]]);log('Grid caps the corner at 2 robots','ok');},
+  tick(){const a=I.a;if(!I.f.go1&&idle(a.R3)&&idle(a.R4)){I.f.go1=1;I.f.jam=0;I.f.zone=null;pill(a.R1,'PRIORITY GRANTED','green');pill(a.R2,'PRIORITY GRANTED','green');toRight(a.R1,[[g.rx+60,g.lane]]);toRight(a.R2,[[g.rx+60,g.lane]]);}
+   if(I.f.go1&&!I.f.go5&&a.R2.x>g.bay.x+80){I.f.go5=1;pill(a.R5,'PRIORITY GRANTED','green');toRight(a.R5,[[g.rx+60,g.lane]]);}},
+  done:()=>{const a=I.a;return I.f.go5&&idle(a.R1)&&idle(a.R2)&&idle(a.R5);}},
+ {title:'Now the other directions',bk:'ok',bt:'The corner is clear. Robot C-02 leaves the pocket heading west, and Robot B-09 comes up the ramp.',
+  who:'The City Grid hands control back.',rule:'Rerouting apps must check sidewalk space with the Grid before choosing a detour.',when:'post',cant:'Companies whose apps caused the cluster lose priority credits.',can:'Anyone can look up the incident.',fail:'',ped:'Screens go back to "On route".',
+  enter(){const a=I.a;kill(a.R1);kill(a.R2);kill(a.R5);pill(a.R3,'PRIORITY GRANTED','green');toLeft(a.R3,[[g.bay.x,g.lane2],[g.rx-100,g.lane2]]);},
+  tick(){const a=I.a;if(!I.f.r4&&a.R3.x<g.rx-60){I.f.r4=1;pill(a.R4,'PRIORITY GRANTED','green');toRight(a.R4,[[g.rx,g.ramp],[g.rx+60,g.lane]]);}},done:()=>I.f.r4&&idle(I.a.R3)&&idle(I.a.R4)},
+]},
+surge:{name:'Vulnerable crowd surge',grid:true,need2:1,receipt:()=>`Logged to City Grid • Incident #${I.no} • Company B fined: B-31 entered a keep-clear zone`,beats:[
+ {title:'School\'s out: a slow crowd crosses',bk:'warn',bt:'School is out. A surge of slow walkers (wheelchairs, strollers, grandparents with kids) crosses at BOTH crosswalks, while three robots approach.',
+  who:'The City Grid\'s pedestrian-first rule, at two crossings at once.',rule:'Each crossing gets its own keep-clear zone while anyone is within 10 m. Slow walkers are never rushed.',when:'real',cant:'Robots may not enter either green circle.',can:'People cross at their own pace, however long it takes.',fail:'A robot that enters a zone is force-stopped and its company fined.',ped:'Robot screens count the people still crossing.',
+  enter(){const a=I.a;I.f.keep2=1;I.f.keep=1;a.R1=fromLeft('A-12','A','hot soup',[[g.rx-140,g.lane]],0);a.R2=fromRight('C-08','C','snacks',[[g.rx2+140,g.lane]]);
+   a.crowd=[];const kinds=['wheel','stroller','elder','kid','stroller','elder','wheel','kid'];kinds.forEach((k,i)=>{const cx=i%2?g.rx2:g.rx;const n=addNpc(k,cx+(i%4<2?-14:14),g.spawnY+Math.floor(i/2)*34,{speed:{wheel:26,stroller:28,elder:22,kid:34}[k],delay:Math.floor(i/2)*1.4});go(n,[[cx+(i%4<2?-14:14),g.ramp-10],[cx+(i%4<2?-90:90),g.lane2],[1100,topAt(1100)+30]]);a.crowd.push(n);});
+   focus((g.rx+g.rx2)/2,g.y0);log('School surge: 8 slow pedestrians crossing at two crosswalks','warn');},
+  tick(){const a=I.a;const n=a.crowd.filter(c=>c.y>g.ramp-40).length;[a.R1,a.R2].forEach(r=>{if(idle(r))pill(r,`HOLDING: ${n} PEOPLE CROSSING`,'amber');});},
+  done:()=>idle(I.a.R1)&&idle(I.a.R2)&&I.bt>4},
+ {title:'A robot breaks the rule',bk:'danger',bt:'⚠ Robot B-31 (Company B) ignores the keep-clear zone and pushes toward the second crosswalk. The City Grid force-stops it, and its body physically stops before touching anyone.',
+  who:'The City Grid enforces; Company B is penalized automatically.',rule:'Entering a keep-clear zone = forced stop, fine, and a 1-hour suspension for that robot.',when:'real',cant:'B-31 can\'t move until the zone clears, then only at 2 km/h.',can:'Pedestrians keep crossing; the robot is frozen in place.',fail:'If it had kept going, Public Security would be dispatched.',ped:'Red "FORCED STOP: RULE BREACH" pill above B-31.',
+  enter(){const a=I.a;a.R3=fromRight('B-31','B','fried chicken',[[g.rx2+50,g.lane]]);a.R3.speed=110;},
+  tick(){const a=I.a,r=a.R3;if(!I.f.caught&&Math.hypot(r.x-g.rx2,r.y-g.y0)<150){I.f.caught=1;r.path=[];r.status='hold';pill(r,'FORCED STOP: RULE BREACH','red');focus(r.x,r.y);log('B-31 force-stopped in keep-clear zone; Company B fined','danger');}},
+  done:()=>I.f.caught&&I.bt>2},
+ {title:'Crowd through: robots resume',bk:'ok',bt:'Everyone is across. The robots resume, and B-31 crawls at 2 km/h with a penalty.',
+  who:'The Grid lifts holds once both crossings are clear.',rule:'Holds lift 2 s after the last person leaves the zone.',when:'post',cant:'B-31 suspended for 1 hour after this trip.',can:'Anyone can look up the fine on the incident record.',fail:'',ped:'Screens go back to "On route".',
+  enter(){},tick(){const a=I.a;if(!I.f.res&&a.crowd.every(c=>c.y<g.ramp-50)){I.f.res=1;I.f.keep=0;I.f.keep2=0;pill(a.R1,'ON ROUTE','green');pill(a.R2,'ON ROUTE','green');pill(a.R3,'PENALTY: 2 KM/H','red');a.R3.status='ok';a.R3.speed=30;toRight(a.R1,[[g.rx2+60,g.lane]]);toLeft(a.R2,[[g.rx2+100,g.lane2],[g.rx-100,g.lane2]]);toLeft(a.R3,[[g.rx2+80,g.lane2],[g.rx2-200,g.lane2]]);a.crowd.forEach(c=>c.ghost=1);}},
+  done:()=>I.f.res&&idle(I.a.R1)&&idle(I.a.R2)},
+]},
+pedrow:{name:'Pedestrian right of way',grid:true,receipt:()=>`Logged to City Grid • Incident #${I.no} • No fault: the robot gave way`,beats:[
+ {title:'A robot and a pedestrian meet at the ramp',bk:'warn',bt:'An older pedestrian is crossing toward the curb ramp just as Robot B-12 arrives.',who:'The City Grid\'s pedestrian-first rule.',rule:'Robots stay 3 m back from the ramp while a person is within 10 m.',when:'real',cant:'The robot can\'t enter the green circle.',can:'The pedestrian crosses at their own pace.',fail:'A robot that ignores it is flagged.',ped:'"Holding for pedestrian".',
+  enter(){const a=I.a;a.R=fromRight('B-12','B','noodles',[[g.rx+130,g.lane]]);a.E=addNpc('elder',g.rx,g.spawnY,{speed:24});go(a.E,[[g.rx,g.ramp],[g.rx,doorY(g.rx)+30]]);},done:()=>idle(I.a.R)},
+ {title:'People go first',bk:'ok',bt:'Robot B-12 waits outside the green circle until the pedestrian is through.',who:'City rule.',rule:'People are never scored or queued.',when:'real',cant:'Robot holds.',can:'Pedestrian crosses.',fail:'',ped:'"Holding for pedestrian".',
+  enter(){I.f.keep=1;pill(I.a.R,'HOLDING FOR PEDESTRIAN','amber');focus(g.rx,g.y0,false);},done:()=>I.a.E.y<g.ramp-60},
+ {title:'Robot continues',bk:'ok',bt:'The pedestrian is through. The robot continues.',who:'Grid lifts hold.',rule:'',when:'post',cant:'',can:'',fail:'',ped:'',enter(){I.f.keep=0;pill(I.a.R,'ON ROUTE','green');go(I.a.R,[[g.B,g.lane],[g.B,doorY(g.B)]]);},done:()=>idle(I.a.R)},
+]},
+};
+function dispatch(){if(!I||I.f.help)return;I.f.help=1;const K=I.a.K=addNpc('worker',g.re.corner?g.re.x:g.WW+40,g.re.corner?-30:g.lane2,{speed:95});pill(K,'👮 STREET MARSHAL ON THE WAY','purple');go(K,(g.re.corner?[[g.re.x,g.lane2]]:[]).concat([[g.rx+110,g.lane2],[g.rx+50,g.ramp-8]]));log('Public Security street marshal dispatched','warn');}
+
+/* ================= INCIDENT ENGINE ================= */
+function startIncident(key){if(SC[key].need2&&!g.rx2){toast('This scenario needs a street with two crosswalks (Level 5)');return;}if(I)abortIncident();lastScn=key;I={key,sc:SC[key],i:-1,bt:0,f:{},m:{ramp:0,wait:0,jam:0,extra:0,pen:0},a:{},no:++incNo,t0:simT};log(`— Incident: ${SC[key].name} —`);nextBeat();}
+function abortIncident(){Object.values(I.a).forEach(v=>Array.isArray(v)?v.forEach(kill):kill(v));I=null;}
+function nextBeat(){I.i++;I.bt=0;const b=I.sc.beats[I.i];if(!b){endIncident();return;}b.enter&&b.enter.call(b);
+ if(I.key==='disc'&&I.i===2)status('Robot B is heading for the curb ramp…');else if(b.bt)say(b.bk,b.bt,`Turning point ${I.i+1} of ${I.sc.beats.length}`);renderInspector();}
+function endIncident(){
+ const k=I.key,m=I.m;const res={key:k,ramp:Math.round(m.ramp+m.extra+m.pen),wait:Math.round(m.wait+m.pen),jam:Math.round(m.jam),receipt:I.sc.receipt(),pen:m.pen,reported:I.f.repT!=null?Math.round(I.f.repT-(I.f.discT0||I.t0)):null};
+ res.outcome={base:'Wheelchair user gave up (bike lane)',proto:'Wheelchair user passed, no wait',disc:`Wheelchair user waited ${res.wait} s`,cluster:`Corner jammed ${res.jam} s`,surge:'8 slow walkers crossed, 0 s rushed',pedrow:'Pedestrian passed first'}[k];
+ res.recourse=k==='base'?'None: app download page':k==='disc'?(res.reported!=null?`You escalated after ${res.reported} s${m.pen?` (+${m.pen} s from wrong choices)`:''}`:'Grid auto-escalated at 60 s'):k==='surge'?'Grid force-stopped rule breaker':'Not needed';
+ results[k]=res;(lvRes.inc=lvRes.inc||[]).push(res);
+ log('📋 '+res.receipt,'ok');Object.values(I.a).forEach(v=>Array.isArray(v)?v.forEach(kill):kill(v));I=null;renderInspector();renderCompare();
+ if(mode==='sandbox'||(lvl.live&&k!==lvl.scn))say('ok','📋 Incident resolved. '+res.receipt+(mode==='sandbox'?' Pick another scenario or press ↻ Replay Scenario.':''));
+ status(errand.done?'':'Incident over. 📋 '+res.receipt+' Now finish your errand.');renderSbPill();liveNext=simT+16/rushInfo(cmin()).f;
+}
+
+/* ================= LEVELS ================= */
+function loadLevel(n){const prev=(mode==='sandbox'&&g)?cmin():null;lvl=LV[n-1];g=buildGeo(lvl);if(I)abortIncident();robots=[];npcs=[];pulses=[];sayQ=[];hideSay();lvT0=simT;tOff=prev!=null?prev-lvl.start:0;lvDone=false;lateWarned=false;lvRes={};bikeWarned=false;
+ errand={i:0,done:0,at:null};score=100;safety=0;choices={ok:0,bad:0};honk=null;prevRoad=false;status('');player={x:g.R-140,y:g.y0-60,r:15,kind:'player'};walkTo=null;cam.cx=player.x;cam.cy=player.y;cam.hold=0;initStreet();renderLvSeg();renderInspector();updObj();renderInj();renderSbPill();}
+function startLevel(n,quick){
+ if(mode==='campaign'&&n>unlocked){toast(`Finish Level ${unlocked} first, or switch to 🧪 Sandbox to jump ahead.`);return;}
+ loadLevel(n);const L=lvl,d=L.diff,meter=v=>`<span class="meter">${[1,2,3,4].map(i=>`<i class="${i<=v?'on':''}"></i>`).join('')}</span>`;const r=rushInfo(L.start);
+ if(quick){startIncident(L.scn);return;}
+ $('dlg').innerHTML=`<div class="kick">${mode==='campaign'?'Campaign · ':'Sandbox · '}Level ${n} of 6</div><h3>${L.title}</h3><div class="small">${L.street} · ${fmt(L.start)} · <b>${r.label}</b> · sidewalk ${(L.sw/30).toFixed(1)} m · ${L.lanes} traffic lanes${L.vroad?' · '+(L.vroad.mode==='T'?'T-junction':'4-way crossing'):''}${L.cws.length>1?' · 2 crosswalks':''}</div>
+ <div class="box"><b>🎯 Your errand:</b> ${L.errand}</div><div class="box"><b>👀 What to watch:</b> ${L.watch}</div>
+ <div class="small" style="line-height:2">Crowds ${meter(d[0])} &nbsp; Robot traffic ${meter(d[1])} &nbsp; Street width ${meter(d[2])}</div>
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri big" id="lvGo">▶ Start Level ${n}</button></div>`;
+ modal='dlg';$('dlgOv').classList.add('show');paused=false;updBtns();$('lvGo').onclick=()=>{closeDlg();startIncident(L.scn);};}
+function updObj(){const st=lvl.stops[errand.i];$('obj').innerHTML=`<small>Level ${lvl.n} · ${lvl.title}</small>🎯 ${errand.done?(I?'Errand done ✓. See the incident through.':'Errand done ✓'):(lvl.stops.length>1?`Stop ${errand.i+1}/${lvl.stops.length}: `:'')+(st?st.label:'')}`;}
+function levelComplete(){
+ lvDone=true;const late=errand.at>lvl.dl;const main=(lvRes.inc||[]).find(r=>r.key===lvl.scn)||(lvRes.inc||[])[0]||{};
+ const res=lvRes;Object.assign(res,{n:lvl.n,late,at:fmt(errand.at),score,safety,choices:`✅${choices.ok} ❌${choices.bad}`,main,n_inc:(lvRes.inc||[]).length});
+ if(mode==='campaign'&&lvl.n>=unlocked)unlocked=Math.min(6,lvl.n+1);renderLvSeg();let sel=null;modal='dlg';
+ $('dlg').innerHTML=`<div class="kick">Level ${lvl.n} complete ✓</div><h3>${lvl.title}</h3>
+ <div class="small">Errand finished at ${fmt(errand.at)}: <b>${late?`${Math.ceil(errand.at-lvl.dl)} min late`:'on time'}</b> · accessibility ${score}/100 · your choices ${res.choices} · safety warnings ${safety}${res.n_inc>1?` · ${res.n_inc} incidents handled`:''}</div>
+ ${main.key?cmpTable(main.key,main):''}<div class="small">🧾 ${main.receipt||''}</div>
+ <p style="margin:12px 0 6px;font-weight:800;font-size:17px">How much do you trust delivery robots to share this sidewalk safely after what just happened?</p>
+ <div class="rate">${[['1','Not at all'],['2','A little'],['3','Somewhat'],['4','Mostly'],['5','Completely']].map(([n,l])=>`<button class="tbtn" data-n="${n}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+ <div id="selTxt" style="font-weight:800;min-height:22px;color:#6b7280">Pick a number from 1 to 5.</div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri big" id="dSubmit" disabled>Submit & Continue →</button><button class="btn" id="dSkip">Skip rating</button></div>`;
+ $('dlgOv').classList.add('show');
+ $('dlg').querySelector('.rate').onclick=e=>{const b=e.target.closest('.tbtn');if(!b)return;sel=b.dataset.n;[...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));$('selTxt').textContent=`You selected: ${sel}/5. Click Submit to save it.`;$('selTxt').style.color='#7c3aed';$('dSubmit').disabled=false;};
+ const after=msg=>{const nx=lvl.n+1;results['L'+lvl.n]=res;renderCompare();
+  $('dlg').innerHTML=nx<=6?`<div class="kick">${msg}</div><h3>🔓 Level ${nx}: ${LV[nx-1].title}</h3><div class="box">${LV[nx-1].street} · ${fmt(LV[nx-1].start)} · <b>${rushInfo(LV[nx-1].start).label}</b><br>${LV[nx-1].errand}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri big" id="dNext">Go to Level ${nx} →</button><button class="btn" id="dReplay">↻ Replay Level ${lvl.n}</button></div>`
+  :`<div class="kick">${msg}</div><h3>🏁 All 6 levels complete</h3>${finalTable()}<div class="small">Session trust: ${avgTrust()}/5 from ${ratings.length} rating(s). Thanks for playtesting!</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="dReplay">↻ Replay Level 6</button><button class="btn" id="dNext">Start again at Level 1</button></div>`;
+  $('dNext').onclick=()=>{closeDlg();startLevel(nx<=6?nx:1);};$('dReplay').onclick=()=>{closeDlg();startLevel(lvl.n);};};
+ $('dSubmit').onclick=()=>{if(!sel)return;ratings.push({lv:lvl.n,n:sel});res.trust=sel;renderTop();after(`✓ Your rating of ${sel}/5 was saved`);};$('dSkip').onclick=()=>after('Rating skipped');
+}
+function avgTrust(){return ratings.length?(ratings.reduce((x,y)=>x+ +y.n,0)/ratings.length).toFixed(1):'–';}
+function finalTable(){return `<table class="mini"><tr><th>Level</th><th>Errand</th><th>Outcome</th><th>Trust</th></tr>${LV.map(L=>{const r=results['L'+L.n];return `<tr><td>${L.n}. ${L.title}</td><td>${r?(r.late?'late':'on time'):'—'}</td><td>${r&&r.main?r.main.outcome||'':'—'}</td><td>${r&&r.trust?r.trust+'/5':'—'}</td></tr>`;}).join('')}</table>`;}
+function cmpTable(k,res){const P=results.proto,B=results.base;let rows;
+ if(k==='base')rows=[['Curb ramp blocked',`<b>${res.ramp} s</b> (your run)`,P?P.ramp+' s':'0 s'],['Wheelchair user','<b>gave up, rode in the bike lane</b>','crossed with no wait']];
+ else if(k==='cluster')rows=[['Corner jammed','~120 s (our estimate)',`<b>${res.jam} s</b> (your run)`]];
+ else if(k==='surge')rows=[['Slow walkers rushed or cut off','robots squeeze through gaps',`<b>none</b>: every robot held`],['Rule-breaking robot','nobody notices',`<b>force-stopped + fined</b>`]];
+ else if(k==='pedrow')rows=[['Pedestrian at the ramp','robot may push past','<b>went first, 0 s wait</b>']];
+ else rows=[['Curb ramp blocked',(B?B.ramp:101)+' s',`<b>${res.ramp} s</b> (your run)`],['Wheelchair user waited','gave up, bike lane',`<b>${res.wait} s</b>`]];
+ if(k==='disc')rows.push(['Who fixed it','nobody: no one to call',res.recourse]);
+ return `<table class="mini"><tr><th></th><th>Without the protocol</th><th>With the protocol</th></tr>${rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;}
+
+/* ================= UPDATE ================= */
+function update(dt){
+ simT+=dt;const ru=rushInfo(cmin());
+ ALL=[player,...robots,...npcs.filter(n=>n.delay<=0),...peds,...cycl];
+ if(I){I.bt+=dt;const b=I.sc.beats[I.i];if(b){b.tick&&b.tick.call(b,dt);if(I&&b.done&&b.done())nextBeat();}
+  if(I){if(I.f.ramp)I.m.ramp+=dt;if(I.f.jam)I.m.jam+=dt;const w=I.a.W;if(w&&w.state==='wait'){I.m.wait+=dt;I.f.wt=(I.f.wt||0)+dt;pill(w,`PATH BLOCKED! ${Math.floor(I.f.wt+I.m.pen)} s`,'red');I.f.acc=(I.f.acc||0)+dt;if(I.f.acc>2){I.f.acc=0;addScore(-1);}
+   for(const x of [15,30,45,60,90])if(I.f.wt>=x&&!(I.f.ms||(I.f.ms={}))[x]){I.f.ms[x]=1;status(`♿ The wheelchair user has been waiting ${x} s in the bike lane… Accessibility ${score}/100`);log(`Wheelchair user waiting ${x} s`,'danger');}}}}
+ robots.forEach(r=>updRobot(r,dt));npcs.forEach(n=>stepNpc(n,dt));peds.forEach(p=>updPed(p,dt));updPlayer(dt);
+ // cyclists
+ cycl.forEach(c=>{const nx=c.x+c.v*Math.sqrt(ru.f)*dt;const b=blockerAt(c,nx,c.y);if(b){c.bell=0.6;}else c.x=nx;if(c.bell>0)c.bell-=dt;if(c.x>g.WW+40)c.x=-40;if(c.x<-40)c.x=g.WW+40;});
+ // cars
+ const occ=c=>ALL.some(e=>e.x>c.x-4&&e.x<c.x+c.w+4&&e.y>c.y-4&&e.y<c.y+c.h+4);
+ cars.forEach(c=>{let stop=false;for(const w of g.cws){if(c.vert!==(w.main?0:1))continue;if(!c.vert){if(c.y<w.y||c.y>w.y+w.h)continue;const gap=c.v>0?w.x-(c.x+36):(c.x-36)-(w.x+w.w);if(gap>0&&gap<90&&(walkSig(w)||occ(w)))stop=true;}else{if(c.x<w.x||c.x>w.x+w.w)continue;const gap=c.v>0?w.y-(c.y+36):(c.y-36)-(w.y+w.h);if(gap>0&&gap<90&&(walkSig(w)||occ(w)))stop=true;}}
+  if(!stop){if(c.vert){c.y+=c.v*dt;if(c.y>c.seg[1])c.y=c.seg[0];if(c.y<c.seg[0])c.y=c.seg[1];}else{c.x+=c.v*dt;if(c.x>g.WW+80)c.x=-80;if(c.x<-80)c.x=g.WW+80;}}});
+ // crowd density follows the rush clock
+ const want=Math.round(lvl.crowd*ru.f/1.4);if(peds.length<want&&Math.random()<dt*2)spawnPed();if(peds.length>want+2)peds.shift();
+ const ambN=mode==='sandbox'?Math.max(1,lvl.amb):lvl.amb;if(ambN){ambT-=dt*ru.f*ru.f;if(ambT<=0){ambT=14/Math.sqrt(ambN);const co='ABC'[Math.floor(Math.random()*3)],l=Math.random()<.5;const y=g.y1+g.swB*0.62;const xe=g.v&&g.v.mode==='X'?[0,g.v.x0-130]:[0,g.WW];const r=addRobot(co+'-'+(40+Math.floor(Math.random()*59)),co,l?xe[0]-40:xe[1]+40,y,'lunch');r.amb=1;go(r,[[l?xe[1]+50:xe[0]-50,y]]);}}
+ robots.filter(r=>r.amb&&(idle(r)||r.gone)).forEach(kill);
+ robots.filter(r=>idle(r)&&(r.x<-30||r.x>g.WW+30||r.y<-30)).forEach(kill);npcs.filter(n=>idle(n)&&n.delay<=0&&(n.x<-30||n.x>g.WW+30||n.y<-30)).forEach(kill);
+ if(lvl.live&&mode==='campaign'&&!I&&!errand.done&&simT>liveNext&&!modal&&sayQ.length===0){const pool=['disc','pedrow','proto','pedrow'];startIncident(pool[Math.floor(Math.random()*pool.length)]);}
+ if(mode==='campaign'&&!lateWarned&&!errand.done&&cmin()>lvl.dl){lateWarned=true;say('warn',`⏰ It's ${fmt(lvl.dl)}. You're now late for your errand. You can still finish, but it will count as late.`);}
+ if(mode==='campaign'&&errand.done&&!I&&!lvDone&&!modal&&sayQ.length===0)levelComplete();
+ if(mode==='sandbox'&&errand.done&&!lvDone){lvDone=true;toast('Errand done ✓ (Sandbox: no level card)');}
+ pulses.forEach(p=>p.t+=dt);pulses=pulses.filter(p=>p.t<2.2);
+}
+
+/* ================= DRAWING ================= */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);}
+function txt(s,x,y,o){o=o||{};ctx.font=(o.b?'700 ':'500 ')+(o.s||13)+'px -apple-system,Segoe UI,PingFang SC,sans-serif';ctx.fillStyle=o.c||'#374151';ctx.textAlign=o.a||'left';ctx.fillText(s,x,y);}
+const BCOL=['#ecd6b0','#d8cdb9','#e3d9c6','#cfe5dd','#d6d9e8','#e9d5c3','#d4d0e8'];
+function drawWorld(){const G=g;
+ ctx.fillStyle='#ebe2cf';ctx.fillRect(-200,-200,G.WW+400,G.WH+400);
+ ctx.strokeStyle='rgba(0,0,0,.045)';ctx.lineWidth=1;for(let x=0;x<G.WW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,G.WH);ctx.stroke();}
+ // roads
+ ctx.fillStyle='#4b5563';ctx.fillRect(-200,G.y0,G.WW+400,G.y1-G.y0);if(G.v){ctx.fillRect(G.v.x0,-200,G.v.x1-G.v.x0,G.y0+200);if(G.v.mode==='X')ctx.fillRect(G.v.x0,G.y1,G.v.x1-G.v.x0,G.WH-G.y1+200);}
+ ctx.fillStyle='#577261';ctx.fillRect(-200,G.y0,G.WW+400,lvl.bike);ctx.fillRect(-200,G.y1-lvl.bike,G.WW+400,lvl.bike);
+ if(G.buf){ctx.fillStyle='#9ca3af';ctx.fillRect(-200,G.y0+lvl.bike,G.WW+400,G.buf);ctx.fillRect(-200,G.y1-lvl.bike-G.buf,G.WW+400,G.buf);ctx.fillStyle='#e5e7eb';for(let x=0;x<G.WW;x+=60){ctx.fillRect(x,G.y0+lvl.bike+G.buf/2-3,30,6);ctx.fillRect(x,G.y1-lvl.bike-G.buf/2-3,30,6);}}
+ for(let x=40;x<G.WW;x+=700){txt('🚲 bike lane',x,G.y0+lvl.bike/2+5,{s:13,c:'#d1fae5',b:1});txt('🚲 bike lane',x,G.y1-lvl.bike/2+5,{s:13,c:'#d1fae5',b:1});}
+ const n=lvl.lanes;for(let i=1;i<n;i++){const y=G.carTop+i*G.lw;const mid=i===n/2;ctx.strokeStyle=mid?'#facc15':'#e5e7eb';ctx.lineWidth=mid?4:3;ctx.setLineDash(mid?[]:[34,22]);ctx.beginPath();ctx.moveTo(-200,y);ctx.lineTo(G.WW+200,y);ctx.stroke();}ctx.setLineDash([]);
+ ctx.fillStyle='#a8a29e';ctx.fillRect(-200,G.y0-3,G.WW+400,6);ctx.fillRect(-200,G.y1-3,G.WW+400,6);
+ // crosswalks + ramps + signals
+ G.cws.forEach(c=>{ctx.fillStyle='#f3f4f6';if(c.main){for(let y=c.y+8;y<c.y+c.h-6;y+=22)ctx.fillRect(c.x+2,y,c.w-4,12);ramp(c.cx,G.y0-14,1);ramp(c.cx,G.y1+14,1);}else{for(let x=c.x+6;x<c.x+c.w-6;x+=22)ctx.fillRect(x,c.y+2,12,c.h-4);ramp(c.x-14,c.cy,0);ramp(c.x+c.w+14,c.cy,0);}
+  const gw=walkSig(c),left=Math.ceil(c.main?(G.v?(gw?12-simT%24:24-simT%24):(gw?13-simT%22:22-simT%22)):(gw?24-simT%24:12-simT%24));const sx=c.main?c.cx+52:c.x+c.w+30,sy=c.main?G.y0-36:c.cy-50;
+  ctx.fillStyle='#111827';rr(sx-6,sy-18,62,36,9);ctx.fill();ctx.fillStyle=gw?'#22c55e':'#ef4444';ctx.beginPath();ctx.arc(sx+11,sy,11,0,7);ctx.fill();txt(gw?'🚶':'✋',sx+11,sy+5,{s:12,a:'center',c:'#fff'});txt(Math.max(0,left)+'s',sx+38,sy+5,{s:13,b:1,a:'center',c:gw?'#86efac':'#fca5a5'});});
+ // buildings
+ let bi=0;const blocks=(segs,top)=>segs.forEach(s=>{const w=s.x1-s.x0,k=Math.max(1,Math.round(w/300));for(let i=0;i<k;i++){const x0=s.x0+i*w/k,x1=x0+w/k;const cx=(x0+x1)/2;let lab=lvl.names[(bi++)%lvl.names.length];
+   if(top){if(g.rx>=x0&&g.rx<x1)lab='Community Clinic 社区医院';if(g.R>=x0&&g.R<x1)lab=lvl.names[0];if(g.A>=x0&&g.A<x1)lab='Building 7 Offices';}else{lvl.stops.forEach(st=>{if(st.side==='bot'&&st.x>=x0&&st.x<x1)lab=st.label;});}
+   if(top)lvl.stops.forEach(st=>{if(st.side==='top'&&st.x>=x0&&st.x<x1)lab='Office tower 写字楼';});
+   ctx.fillStyle=BCOL[bi%BCOL.length];if(top)ctx.fillRect(x0+4,-200,x1-x0-8,s.y+200);else ctx.fillRect(x0+4,s.y,x1-x0-8,g.WH-s.y+200);
+   txt(lab,x0+16,top?s.y-18:s.y+30,{s:15,b:1,c:'#3f3a33'});}});
+ blocks(G.topB,1);blocks(G.botB,0);
+ [G.R,G.A,G.B,G.rx].forEach(x=>{const y=topAt(x);if(y){ctx.fillStyle='#7a5a3a';ctx.fillRect(x-18,y-10,36,12);}});
+ // obstacles
+ lvl.obst.forEach(o=>{if(o.t==='stall'){ctx.fillStyle='#d6c7a8';ctx.fillRect(o.x,o.y+14,o.w,o.h-14);for(let s=0;s<o.w/16;s++){ctx.fillStyle=s%2?'#fff':'#dc2626';ctx.fillRect(o.x+s*16,o.y,16,18);}txt(o.lab||'',o.x+o.w/2,o.y+48,{s:16,b:1,a:'center',c:'#3f3a33'});}
+  else if(o.t==='planter'){ctx.fillStyle='#8b7355';rr(o.x,o.y,o.w,o.h,8);ctx.fill();ctx.fillStyle='#4d7c4f';rr(o.x+5,o.y+5,o.w-10,o.h-10,6);ctx.fill();}
+  else if(o.t==='bikes'){for(let i=0;i<o.w/14;i++){ctx.fillStyle=['#f2c94c','#3b82f6','#22c55e'][i%3];ctx.fillRect(o.x+i*14,o.y,8,o.h);}}
+  else if(o.t==='umbrella'){ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,o.w/2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,6,0,7);ctx.fill();}
+  else if(o.t==='shelter'){ctx.fillStyle='#93c5fd';rr(o.x,o.y,o.w,o.h,6);ctx.fill();txt('🚌 Bus stop',o.x+o.w/2,o.y+28,{s:14,b:1,a:'center',c:'#1e3a8a'});}});
+ if(lvl.sw<200){ctx.fillStyle='rgba(255,255,255,.92)';rr(660,g.y0-30,260,22,6);ctx.fill();txt('vendor stalls: only 2 m of sidewalk left',790,g.y0-14,{s:12.5,b:1,a:'center',c:'#7c2d12'});}
+ // bay / pocket
+ const b=G.bay;ctx.strokeStyle='#0d9488';ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.strokeRect(b.x-36,b.y-28,72,56);ctx.setLineDash([]);txt('pull-over pocket',b.x,b.y-34,{s:11.5,b:1,a:'center',c:'#0d9488'});
+}
+function ramp(x,y,horiz){ctx.fillStyle='#f5c542';if(horiz)ctx.fillRect(x-38,y-14,76,28);else ctx.fillRect(x-14,y-38,28,76);ctx.fillStyle='#a77d10';for(let i=0;i<5;i++)for(let j=0;j<2;j++){ctx.beginPath();if(horiz)ctx.arc(x-28+i*14,y-6+j*12,2,0,7);else ctx.arc(x-6+j*12,y-28+i*14,2,0,7);ctx.fill();}}
+function drawStops(){lvl.stops.forEach((st,i)=>{const p=stopPos(st);const active=i===errand.i&&!errand.done,done=i<errand.i;
+ ctx.fillStyle=done?'#16a34a':active?'#facc15':'#cbd5e1';ctx.beginPath();ctx.arc(p.x,p.y,24,0,7);ctx.fill();txt(done?'✓':String(i+1),p.x,p.y+7,{s:20,b:1,a:'center',c:'#1c2230'});
+ if(active){const pr=(simT*1.5)%1;ctx.strokeStyle=`rgba(250,204,21,${1-pr})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(p.x,p.y,28+pr*34,0,7);ctx.stroke();}
+ ctx.font='800 13px -apple-system,sans-serif';const w=ctx.measureText(st.label).width+18;ctx.fillStyle=active?'#1c2230':'rgba(28,34,48,.6)';rr(p.x-w/2,p.y-56,w,24,7);ctx.fill();txt(st.label,p.x,p.y-39,{s:13,b:1,a:'center',c:active?'#facc15':'#e5e7eb'});});}
+function keepZone(x,y){const pr=.5+.5*Math.sin(simT*3);ctx.fillStyle='rgba(16,185,129,.16)';ctx.strokeStyle='#059669';ctx.lineWidth=3;ctx.setLineDash([9,6]);ctx.beginPath();ctx.arc(x,y,105+pr*4,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#059669';rr(x-95,y-140,190,22,6);ctx.fill();txt('KEEP CLEAR: PEOPLE FIRST',x,y-124,{s:12,b:1,a:'center',c:'#fff'});}
+function drawZones(){const f=I?I.f:{};
+ if(f.zone==='amber'||f.zone==='red'||f.zone==='jam'){const red=f.zone!=='amber';ctx.fillStyle=red?'rgba(220,38,38,.18)':'rgba(245,158,11,.2)';ctx.strokeStyle=red?'#dc2626':'#d97706';ctx.lineWidth=3;ctx.setLineDash([10,6]);const x0=g.rx-(f.zone==='jam'?330:170),x1=g.rx+110;ctx.fillRect(x0,g.lane-50,x1-x0,90);ctx.strokeRect(x0,g.lane-50,x1-x0,90);ctx.setLineDash([]);
+  ctx.fillStyle=red?'#dc2626':'#d97706';rr(x0+4,g.lane-46,f.zone==='jam'?150:200,22,6);ctx.fill();txt(f.zone==='jam'?'JAMMED CORNER':f.zone==='red'?'BLOCKED: NO ONE PASSES':'CONFLICT AHEAD',x0+4+(f.zone==='jam'?75:100),g.lane-30,{s:12,b:1,a:'center',c:'#fff'});}
+ if(f.zone==='ramp'){ctx.fillStyle='rgba(220,38,38,.25)';ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.fillRect(g.rx-48,g.y0-60,96,130);ctx.strokeRect(g.rx-48,g.y0-60,96,130);}
+ if(f.keep)keepZone(g.rx,g.y0);if(f.keep2&&g.rx2)keepZone(g.rx2,g.y0);
+ if(view==='sup'&&f.routes&&I&&I.a.A&&I.a.B){ctx.lineWidth=4;ctx.setLineDash([2,9]);ctx.lineCap='round';ctx.strokeStyle='rgba(37,99,235,.8)';ctx.beginPath();ctx.moveTo(g.R,doorY(g.R));ctx.lineTo(g.R,g.lane-14);ctx.lineTo(g.A,g.lane-14);ctx.lineTo(g.A,doorY(g.A));ctx.stroke();ctx.strokeStyle='rgba(234,88,12,.8)';ctx.beginPath();ctx.moveTo(g.re.x,g.lane+14);ctx.lineTo(g.B,g.lane+14);ctx.lineTo(g.B,doorY(g.B));ctx.stroke();ctx.setLineDash([]);ctx.lineCap='butt';}}
+function drawPill(x,y,p){if(!p)return;ctx.font='800 12px -apple-system,Segoe UI,sans-serif';const w=ctx.measureText(p[0]).width+18;const px=x-w/2;ctx.fillStyle='rgba(0,0,0,.25)';rr(px+1,y+2,w,24,12);ctx.fill();ctx.fillStyle=PILLC[p[1]]||'#475569';rr(px,y,w,24,12);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(p[0],px+9,y+16.5);}
+function drawRobot(r){const sup=view==='sup';ctx.save();ctx.translate(r.x,r.y);
+ if(r.status==='disc'){const on=Math.sin(simT*9)>0;ctx.globalAlpha=on?1:.3;ctx.strokeStyle='#ef4444';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=on?'#fbbf24':'#78350f';[[-25,-19],[19,-19],[-25,13],[19,13]].forEach(([a,b])=>ctx.fillRect(a,b,7,7));}
+ if(sup){ctx.fillStyle='rgba(13,148,136,.10)';ctx.beginPath();ctx.moveTo(0,0);const d=r.path.length?r.h:Math.PI;ctx.arc(0,0,90,d-.5,d+.5);ctx.closePath();ctx.fill();}
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(-23,-16,50,38,9);ctx.fill();ctx.fillStyle=r.col;rr(-25,-19,50,38,9);ctx.fill();ctx.fillStyle='rgba(255,255,255,.3)';rr(-19,-14,38,12,5);ctx.fill();
+ ctx.fillStyle='#fff';ctx.font='900 17px -apple-system,sans-serif';ctx.textAlign='center';ctx.fillText(r.co,0,14);ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,-19);ctx.lineTo(19,-36);ctx.stroke();ctx.fillStyle=r.col;ctx.fillRect(19,-38,12,8);ctx.restore();
+ ctx.fillStyle='rgba(255,255,255,.88)';rr(r.x-26,r.y+24,52,18,5);ctx.fill();txt(r.name,r.x,r.y+38,{s:12.5,b:1,a:'center',c:'#111827'});
+ if(!r.amb||r.ov)drawPill(r.x,r.y-64,r.ov||r.pill);}
+function drawBody(h,col,glyph){
+ if(view==='sup'&&h!==player){ctx.strokeStyle='#475569';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.strokeRect(h.x-h.r-3,h.y-h.r-3,2*h.r+6,2*h.r+6);ctx.setLineDash([]);return;}
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(h.x+2,h.y+3,h.r,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,7);ctx.fill();if(glyph)txt(glyph,h.x,h.y+h.r*.4,{s:h.r*1.1,a:'center',c:'#fff',b:1});}
+function draw(){
+ const tz=cam.hold>0?cam.zt:ZB;cam.z+=(tz-cam.z)*.08;const tx=cam.hold>0?cam.fx:player.x,ty=cam.hold>0?cam.fy:player.y;
+ cam.cx+=(tx-cam.cx)*.1;cam.cy+=(ty-cam.cy)*.1;const hw=W/(2*cam.z),hh=H/(2*cam.z);cam.cx=Math.max(hw,Math.min(g.WW-hw,cam.cx));cam.cy=Math.max(hh,Math.min(g.WH-hh,cam.cy));
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.cx,-cam.cy);
+ drawWorld();
+ cars.forEach(c=>{ctx.fillStyle=c.c;if(c.vert){rr(c.x-18,c.y-34,36,68,8);ctx.fill();}else{rr(c.x-34,c.y-18,68,36,8);ctx.fill();ctx.fillStyle='rgba(0,0,0,.25)';rr(c.x+(c.v>0?8:-24),c.y-14,16,28,4);ctx.fill();}});
+ cycl.forEach(c=>{if(view==='sup'){drawBody(c,'#111827');return;}ctx.fillStyle='#111827';ctx.fillRect(c.x-16,c.y-3,32,6);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(c.x,c.y,7,0,7);ctx.fill();if(c.bell>0)txt('🔔',c.x,c.y-14,{s:14,a:'center'});});
+ drawStops();drawZones();
+ peds.forEach(p=>{const T=PT[p.t];drawBody(p,T.c,T.g);if(p.det&&view==='ped')txt('↷',p.x,p.y-16,{s:13,b:1,a:'center',c:'#b45309'});});
+ npcs.forEach(n=>{if(n.delay>0)return;const col={wheel:'#7c3aed',stroller:'#db2777',elder:'#9ca3af',kid:'#22c55e',worker:'#1d4ed8'}[n.kind];drawBody(n,col,{wheel:'♿',stroller:'👶',worker:'👮'}[n.kind]||'');
+  if(view==='ped'){const lab={wheel:'wheelchair user',elder:'older pedestrian',worker:'street marshal (Public Security)'}[n.kind];if(lab&&(n.kind!=='wheel'||n.state!=='go'||!I||I.key!=='surge'))txt(lab,n.x,n.y+n.r+20,{s:12,b:1,a:'center',c:'#1f2937'});}
+  drawPill(n.x,n.y-n.r-44,n.pill);if(n.state==='wait'){ctx.fillStyle='#fff';rr(n.x+26,n.y-34,124,28,10);ctx.fill();ctx.strokeStyle='#dc2626';ctx.lineWidth=2;ctx.stroke();txt('Path blocked! 😠',n.x+88,n.y-15,{s:13.5,b:1,a:'center',c:'#b91c1c'});}});
+ robots.forEach(drawRobot);
+ const p=player;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,19,0,7);ctx.stroke();drawBody(p,view==='sup'?'#334155':'#111827');
+ ctx.fillStyle='#111827';rr(p.x-20,p.y-44,40,20,6);ctx.fill();txt('YOU',p.x,p.y-29.5,{s:12,b:1,a:'center',c:'#fff'});
+ if(walkTo){ctx.strokeStyle='#111827';ctx.lineWidth=2;ctx.beginPath();ctx.arc(walkTo.x,walkTo.y,8,0,7);ctx.stroke();}
+ const near=nearestRobot(150);if(near&&!modal){ctx.fillStyle='#111827';rr(near.x+30,near.y-14,96,24,7);ctx.fill();txt('[E] scan QR',near.x+78,near.y+3,{s:12.5,b:1,a:'center',c:'#7ef0d4'});}
+ if(honk&&honk.t>0){ctx.fillStyle='#dc2626';rr(honk.x-46,honk.y-48,92,28,8);ctx.fill();txt('HONK!',honk.x,honk.y-28,{s:17,b:1,a:'center',c:'#fff'});}
+ pulses.forEach(q=>{for(let i=0;i<2;i++){const t=q.t-i*.4;if(t<0)continue;const a=Math.max(0,1-t/1.6);ctx.strokeStyle=`rgba(239,68,68,${a})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(q.x,q.y,30+t*90,0,7);ctx.stroke();}});
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ // off-screen pointers: incident + errand stop
+ const pts=[];if(I)pts.push({x:g.rx,y:g.y0,lab:'⚠ incident',c:'#dc2626'});const st=lvl.stops[errand.i];if(st&&!errand.done){const sp=stopPos(st);pts.push({x:sp.x,y:sp.y,lab:'🎯 '+st.label.split(' ')[0],c:'#1c2230'});}
+ pts.forEach(q=>{const sx=(q.x-cam.cx)*cam.z+W/2,sy=(q.y-cam.cy)*cam.z+H/2;if(sx>0&&sx<W&&sy>0&&sy<H)return;const ex=Math.max(70,Math.min(W-70,sx)),ey=Math.max(40,Math.min(H-40,sy));const a=Math.atan2(sy-ey,sx-ex);
+  ctx.fillStyle=q.c;rr(ex-62,ey-14,124,28,10);ctx.fill();txt(q.lab,ex,ey+5,{s:13,b:1,a:'center',c:'#fff'});ctx.save();ctx.translate(ex+Math.cos(a)*70,ey+Math.sin(a)*24);ctx.rotate(a);ctx.fillStyle=q.c;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.fill();ctx.restore();});
+ if(view==='sup'){ctx.fillStyle='rgba(28,34,48,.88)';rr(W-470,H-58,458,46,10);ctx.fill();txt('CITY / FLEET VIEW: what the Grid actually receives',W-458,H-38,{s:13,b:1,c:'#7ef0d4'});txt(gridOn()?'People and bikes are anonymous shapes. Robots send position, speed, status.':'No Grid on this street: companies can\'t see each other\'s robots.',W-458,H-20,{s:12,c:'#e5e7eb'});}
+}
+function nearestRobot(max){let best=null,bd=max;robots.forEach(r=>{const d=Math.hypot(r.x-player.x,r.y-player.y);if(d<bd){bd=d;best=r;}});return best;}
+
+/* ================= PANELS ================= */
+const WHEN={ante:['Before the trip · Ex Ante','w-ante'],real:['In the moment · Real-Time','w-real'],post:['After the fact · Ex Post','w-post'],none:['No shared rules · no protocol','w-none']};
+function renderInspector(){if(!I){$('trace').innerHTML='';$('insp').innerHTML=`<h3 class="t">${lvl.title}</h3><div class="small">${lvl.watch}</div>`;return;}
+ const b=I.sc.beats[I.i];if(!b)return;$('trace').innerHTML=I.sc.beats.map((x,i)=>`<div class="${i<I.i?'done':i===I.i?'cur':''}"></div>`).join('');const w=WHEN[b.when];
+ $('insp').innerHTML=`<div class="small">${I.sc.name} · turning point ${I.i+1}/${I.sc.beats.length}</div><h3 class="t">${b.title}</h3><span class="when ${w[1]}">${w[0]}</span>
+ <dl><dt>Who decides?</dt><dd>${b.who}</dd><dt>Which rule applies?</dt><dd>${b.rule}</dd>${b.cant?`<dt>Not allowed ⛔</dt><dd class="cant">${b.cant}</dd>`:''}${b.can?`<dt>Allowed ✅</dt><dd class="can">${b.can}</dd>`:''}${b.fail?`<dt>If systems disagree or disconnect</dt><dd>${b.fail}</dd>`:''}${b.ped?`<dt>What you see / can do</dt><dd>${b.ped}</dd>`:''}</dl>`;}
+const STL={ok:'On route',yield:'Pulling over',hold:'Waiting',disc:'Offline',manual:'Being moved',done:'Delivered'};
+function renderSide(){const sup=view==='sup';$('supCard').classList.toggle('hidden',!sup);$('feedTitle').textContent=sup?'Grid event log':'What\'s happening';if(!sup)return;
+ $('fleet').innerHTML=robots.length?'<table><tr><th>Robot</th><th>Company</th><th>Status</th><th>Due</th></tr>'+robots.map(r=>{const p=r.ov||r.pill;return `<tr><td><b>${r.name}</b></td><td>${CO[r.co]}</td><td>${p?`<span class="pill" style="background:${PILLC[p[1]]}">${p[0]}</span>`:STL[r.status]}</td><td>${fmt(r.due)}</td></tr>`;}).join('')+'</table>':'<div class="small">No robots right now.</div>';
+ $('arb').innerHTML=!gridOn()?'<div class="small">⚠ No City Grid in this scenario. Companies can\'t see each other\'s robots.</div>':
+ I&&I.f.arb===1?`<b>Who gets the first slot? (lowest score pulls over)</b><table><tr><th></th><th>A-17</th><th>B-04</th></tr><tr><td>Pull-over space nearby</td><td>none: +5</td><td>pocket 2 m: 0</td></tr><tr><td>How long food can wait</td><td>hot, 7 min: +3</td><td>sealed, 18 min: +1</td></tr><tr><td>Priority already used today</td><td>49%: +1</td><td>51%: +1</td></tr><tr><td>Locked sidewalk early?</td><td colspan="2">Doesn't help. Company B's 40-min-early lock was blocked</td></tr><tr><td><b>Score</b></td><td><b>9 → slot 1</b></td><td><b>2 → pocket, slot 2</b></td></tr><tr><td colspan="3"><b>People:</b> always first, never scored</td></tr></table>`:
+ I&&I.f.arb===2?'<b>Capacity rule</b><div class="small">Corner: max 2 robots, one direction at a time. B-09 waits on the far side · C-02 → pocket · A-21, A-33, then C-05 go east · then C-02 west, B-09 up the ramp.</div>':I&&I.key==='surge'?'<b>Keep-clear enforcement</b><div class="small">Two zones active. Entering one = forced stop + fine + 1 h suspension.</div>':'';}
+function renderFeed(){$('feed').innerHTML=feed.slice(-40).reverse().map(l=>`<div class="${l.kind}"><span class="tm">${fmt(l.t)}</span>${l.msg}</div>`).join('')||'<div class="small">Nothing yet.</div>';}
+function renderTop(){const m=cmin(),r=rushInfo(m);$('clock').textContent=fmt(m);$('rush').textContent=r.label;$('rush').className='rush '+r.c;const left=lvl.dl-m;
+ $('errT').textContent=mode==='sandbox'?`🧪 ${rushInfo(m).f>2?'rush: busy streets':'quiet streets'} · no deadline`:errand.done?'⏱ Errand done ✓':left>=0?`⏱ Errand: ${Math.ceil(left)} min left`:`⏱ LATE by ${Math.ceil(-left)} min`;$('errT').classList.toggle('late',!errand.done&&left<0);
+ $('trustB').innerHTML=`⭐ Trust <b>${avgTrust()}</b>${ratings.length?'/5 ('+ratings.length+')':''}`;
+ $('bAcc').innerHTML=`♿ Accessibility <b>${score}</b>/100`;$('bAcc').classList.toggle('bad',score<80);$('bSafe').innerHTML=`⚠ Safety warnings <b>${safety}</b>`;$('bSafe').classList.toggle('bad',safety>0);$('bCh').innerHTML=`Your choices ✅<b>${choices.ok}</b> ❌<b>${choices.bad}</b>`;$('bCh').classList.toggle('bad',choices.bad>0);}
+function renderLvSeg(){$('lvSeg').innerHTML=LV.map(L=>{const lk=mode==='campaign'&&L.n>unlocked;return `<button data-l="${L.n}" class="${L.n===lvl.n?'on':''} ${lk?'lock':''}" title="${L.title}">L${L.n}${lk?' 🔒':''}</button>`;}).join('');}
+const SBOPT=[['base','Deadlock (no protocol)'],['proto','Tight-space arbitration'],['disc','Ramp disconnect'],['cluster','Fleet cluster'],['surge','Crowd surge'],['pedrow','Pedestrian right of way']];
+const TPRE=[[600,'10:00 AM — Off-Peak'],[735,'12:15 PM — Peak Lunch Rush 🔥'],[1110,'6:30 PM (18:30) — Peak Dinner Rush 🔥']];
+function renderInj(){const show=mode==='sandbox';$('injRow').classList.toggle('hidden',!show);if(!show)return;
+ const m=Math.round(cmin());
+ $('injRow').innerHTML=`<div class="sbrow" role="radiogroup" aria-label="Sandbox scenario"><span class="sblab">① Scenario<br><span style="text-transform:none;font-weight:600;letter-spacing:0">pick one</span></span>${SBOPT.map(([k,l])=>{const dis=SC[k].need2&&!g.rx2;return `<button class="opt ${sbScn===k?'on':''}" role="radio" aria-checked="${sbScn===k}" data-k="${k}" ${dis?'disabled title="Needs two crosswalks: pick street L5 or L6"':''}>${l}<span class="tag">ACTIVE</span></button>`;}).join('')}<button class="tbtnTop" id="sbReplay" ${sbScn?'':'disabled style="opacity:.4"'}>↻ Replay Scenario</button></div>
+ <div class="sbrow" role="radiogroup" aria-label="Time of day"><span class="sblab">② Time of day<br><span style="text-transform:none;font-weight:600;letter-spacing:0">change anytime</span></span>${TPRE.map(([t,l])=>`<button class="opt ${sbPre===t?'on':''}" role="radio" data-t="${t}">${l}<span class="tag">ACTIVE</span></button>`).join('')}
+ <button class="tbtn2" data-d="-60">−1 hr</button><input type="range" id="tSlider" min="0" max="1425" step="15" value="${Math.floor(m/15)*15}" aria-label="Clock"><button class="tbtn2" data-d="60">+1 hr</button><span class="small" id="tNow"><b>${fmt(m)}</b> · ${rushInfo(m).label}</span></div>`;
+ $('tSlider').oninput=e=>{sbPre=null;setTime(+e.target.value);$('tNow').innerHTML=`<b>${fmt(cmin())}</b> · ${rushInfo(cmin()).label}`;};
+ $('tSlider').onchange=()=>renderInj();
+}
+function renderSbPill(){const el=$('sbPill');if(mode!=='sandbox'){el.className='';return;}const m=cmin(),r=rushInfo(m);
+ const st=sbScn?(I&&I.key===sbScn?'running':'finished: press ↻ Replay'):null;
+ el.className='show'+(sbScn?'':' none');el.innerHTML=sbScn?`🧪 SANDBOX ACTIVE: ${SBOPT.find(o=>o[0]===sbScn)[1]} — ${lvl.type} <span class="tm">L${lvl.n} · ${st}</span><span class="tm">🕒 ${fmt(m)} · ${r.label}</span>`:`🧪 SANDBOX: no scenario selected — ${lvl.type} <span class="tm">pick one scenario below the map</span><span class="tm">🕒 ${fmt(m)} · ${r.label}</span>`;}
+function pickScenario(k){sbScn=k;closeDlg();if(modal==='qr')closeQR();sayQ=[];hideSay();loadLevel(lvl.n);startIncident(k);renderInj();renderSbPill();cv.focus();}
+function renderCompare(){$('cmp').innerHTML='<tr><th></th>'+LV.map(L=>`<th>L${L.n} · ${L.title}</th>`).join('')+'</tr>'+
+ [['Errand',r=>r.late?'late':'on time'],['Outcome',r=>r.main&&r.main.outcome||'—'],['Ramp blocked',r=>r.main&&r.main.ramp!=null?r.main.ramp+' s':'—'],['Recourse',r=>r.main&&r.main.recourse||'—'],['Your choices',r=>r.choices],['Safety warnings',r=>r.safety],['Accessibility',r=>r.score+'/100'],['Trust',r=>r.trust?r.trust+'/5':'—']]
+ .map(([lab,f])=>`<tr><th>${lab}</th>${LV.map(L=>{const r=results['L'+L.n];return r?`<td>${f(r)}</td>`:'<td class="small">not played</td>';}).join('')}</tr>`).join('');}
+
+/* ================= QR PHONE ================= */
+let qrRobot=null,qrReply=null;
+function openQR(r){qrRobot=r;qrReply=null;qrDone=false;modal='qr';$('qrOv').classList.add('show');renderQR();}
+function closeQR(){modal=null;qrRobot=null;$('qrOv').classList.remove('show');cv.focus();}
+function statusLine(r){if(!gridOn())return 'Unknown. This company doesn\'t share what its robot is doing.';if(r.yieldT>0)return 'Stopped to let you pass.';
+ if(r.status==='disc')return `Offline: lost grid connection ${Math.round(simT-(I&&I.f.discT0||simT))} s ago. Safety brake on. Hazard lights flashing.`;
+ const t=(r.ov||r.pill||[''])[0];if(r.status==='manual')return 'Being moved off the ramp by a street marshal.';if(/RULE BREACH|PENALTY/.test(t))return 'Force-stopped by the City Grid for entering a keep-clear zone. Company B has been fined.';
+ if(/YIELDING: IN POCKET|POCKET/.test(t))return 'Waiting in the pull-over pocket for its time slot.';if(/PEDESTRIAN|HOLDING/.test(t))return 'Waiting so people can pass first.';if(/REROUTING/.test(t))return 'Steering around someone in its path.';
+ if(/JAMMED|STUCK|FAR SIDE/.test(t))return 'Stuck: too many robots at this corner. The Grid is sorting it out.';if(/WAITING FOR GRID/.test(t))return 'Waiting while the City Grid decides who goes first.';
+ if(/PRIORITY|SLOT/.test(t))return 'Has the current time slot, moving slowly.';if(/PATH BLOCKED/.test(t))return 'Waiting: the sidewalk ahead is blocked.';if(/DELIVERED/.test(t))return 'Delivered. Heading back.';return 'Moving on its registered route.';}
+function renderQR(){const r=qrRobot;if(!r)return;const g2=gridOn();const ru=rushInfo(cmin());const left=Math.round(r.due-cmin());
+ $('qr').innerHTML=`<div class="hd"><span>${g2?'sidewalk.sh.gov.cn · City Grid':CO[r.co].toLowerCase().replace(' ','')+'.cn'}</span><span>${clock()}</span></div>
+ <h4><span class="dot" style="background:${r.col}"></span>Robot ${r.name} · ${CO[r.co]}</h4>
+ ${g2?'':`<div class="reply bad" style="margin:0 0 8px">No city system here. This QR code goes to ${CO[r.co]}'s own app page.</div>`}
+ <div class="line"><span class="ic">🚦</span><div><b>Status</b>${statusLine(r)}</div></div>
+ <div class="line"><span class="ic">⏱</span><div><b>Delivery deadline</b>${g2?`${r.cargo}, promised by ${fmt(r.due)} (${left>=0?left+' min left':'late'})${ru.f>2?' · rush hour: tight':''}`:'Not shared.'}</div></div>
+ <div class="line"><span class="ic">📷</span><div><b>Privacy</b>${g2?'Camera sees obstacle shapes only. No faces recorded.':'Unknown. The company doesn\'t say what its camera records.'}</div></div>
+ <div class="line"><span class="ic">✋</span><div><b>What you can do</b>${g2?'Pick the right fix for what you see. Wrong choices cost people time.':'Nothing here can reach this robot.'}</div></div>
+ <button class="act a1" ${qrDone?'disabled':''} onclick="act('yield')">🚦 Request Yield / Clear the Ramp</button>
+ <button class="act a3" ${qrDone?'disabled':''} onclick="act('escalate')">🚨 Escalate to Public Security</button>
+ <button class="act a2" ${qrDone?'disabled':''} onclick="act('nothing')">👍 It's fine: Do Nothing / False Alarm</button>
+ ${qrReply?`<div class="reply ${qrReply.v}"><div class="verdict">${qrReply.head||{ok:'✅ Right call',bad:'❌ Wrong choice',info:'ℹ️ Note'}[qrReply.v]}</div>${qrReply.text}</div>`:''}
+ ${qrReply&&qrReply.receipt?`<div class="receipt">🧾 <b>Accountability receipt</b><br>${qrReply.receipt}</div>`:''}
+ <button class="close" onclick="closeQR()">✕ Close & Resume <span style="opacity:.6;font-weight:500">(Esc)</span></button>`;}
+function act(kind){const r=qrRobot;if(!r||qrDone)return;const co=CO[r.co];
+ if(!gridOn()){qrReply={v:'info',text:`Not available. Without a city system this robot doesn't take requests from the public. ${co} hotline: 9:00–18:00, average wait 12 min.`,receipt:'No record created. Nobody is responsible on paper.'};log('You tried to contact '+r.name+': no way to reach it','danger');renderQR();return;}
+ const no=I?I.no:++incNo;const t=(r.ov||r.pill||[''])[0];const frozen=r.status==='disc';
+ const jam=/JAMMED|STUCK|FAR SIDE/.test(t),breach=/RULE BREACH/.test(t);const yielding=r.yieldT>0||r.status==='yield'||r.status==='hold'||/YIELDING|HOLDING|WAITING|POCKET|REROUTING/.test(t);
+ const near=Math.hypot(r.x-g.rx,r.y-g.y0)<130||Math.hypot(r.x-player.x,r.y-player.y)<170;
+ const wrong=(m,head)=>{choices.bad++;addScore(-5);if(I)I.m.pen+=15;qrReply={v:'bad',head,text:m+' <b>+15 s delay</b> for the people waiting.',receipt:`Logged to City Grid • Incident #${no} • Your report was reviewed`};log('Wrong choice on '+r.name+' (+15 s delay)','danger');};
+ const right=(m,rc)=>{choices.ok++;qrDone=true;qrReply={v:'ok',text:m,receipt:rc};};const info=m=>{qrReply={v:'info',text:m};};
+ if(r.status==='manual')info('A street marshal is already moving this robot. Nothing else to do.');
+ else if(frozen){
+  if(kind==='escalate'){if(I&&!I.f.repT)I.f.repT=simT;if(I&&I.key==='disc'&&!I.f.help)dispatch();right(`Correct. Robot ${r.name} is offline and can't move on its own, so a human must come. 👮 A Public Security street marshal is on the way. Close this screen to watch them move the robot, and THEN the wheelchair user can cross.`,`Logged to City Grid • Incident #${no} • ${co} responsible • Public Security notified`);log('You escalated: street marshal dispatched','ok');}
+  else if(kind==='yield'){r.failT=3;wrong(`Robot ${r.name} is offline. It can't hear any command and can't move by itself, so the ramp stays blocked. <b>Choose again: Escalate to Public Security.</b>`,'✗ Command Failed: Robot Offline, Cannot Move');}
+  else wrong(`This is not a false alarm. Robot ${r.name} is frozen on the curb ramp and someone is stuck in the bike lane. <b>Choose again: Escalate to Public Security.</b>`,'✗ Not a false alarm');}
+ else if(breach){if(kind==='nothing')right('Right call. The City Grid has already force-stopped this robot and fined Company B.',`Logged to City Grid • Incident #${no} • Company B fined`);else if(kind==='escalate')wrong('Unnecessary escalation: the City Grid has already stopped and fined this robot.');else info('It\'s already force-stopped. Nothing more to request.');}
+ else if(jam){if(kind==='nothing')right('Right call. The City Grid has already spotted the jam and is sorting the robots out. Close this screen to watch.',`Logged to City Grid • Incident #${no} • Under Grid control`);else if(kind==='escalate')wrong('Unnecessary escalation: the City Grid is already resolving this jam.');else info('Your yield request was added, but the Grid is already moving these robots.');}
+ else if(yielding){if(kind==='nothing')right(`Right call. Robot ${r.name} is already following the rules (${(t||'yielding').toLowerCase()}). No action needed.`,`Logged to City Grid • Incident #${no} • No fault`);else if(kind==='escalate')wrong(`Unnecessary escalation: Robot ${r.name} was already yielding. Sending a marshal wastes public resources.`);else info(`Robot ${r.name} is already yielding. No extra action needed, so "Do Nothing" was the better pick.`);}
+ else{if(kind==='yield'&&near){r.yieldT=6;right(`Done. Robot ${r.name} is stopping for 6 seconds to let you pass. Close this screen to watch.`,`Logged to City Grid • Incident #${no} • Request granted, no fault`);log(`You asked ${r.name} to yield. It stopped`,'ok');}
+  else if(kind==='yield')info(`Robot ${r.name} is far from you and the ramp, so there's nothing to yield to.`);else if(kind==='escalate')wrong(`Unnecessary escalation: Robot ${r.name} is on its registered route and breaking no rules.`);else right(`Right call. Robot ${r.name} is moving normally on its registered route.`,`Logged to City Grid • Incident #${no} • No fault`);}
+ renderQR();renderTop();}
+
+/* ================= CONTROLS ================= */
+function closeDlg(){if(modal==='dlg')modal=null;$('dlgOv').classList.remove('show');cv.focus();}
+function updBtns(){$('playBtn').textContent=paused?'▶ Play':'⏸ Pause';}
+$('modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));closeDlg();if(modal==='qr')closeQR();renderLvSeg();renderInj();
+ if(mode==='sandbox'){sbScn=null;loadLevel(lvl.n);say('info','🧪 Sandbox: ① pick a street in the top bar, ② pick ONE scenario below the map (choosing another resets the street), ③ change the time of day whenever you like. ↻ Replay Scenario restarts the active one.');}else startLevel(Math.min(lvl.n,unlocked));};
+$('lvSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;closeDlg();if(modal==='qr')closeQR();const n=+b.dataset.l;if(mode==='sandbox'){loadLevel(n);if(sbScn&&!(SC[sbScn].need2&&!g.rx2))pickScenario(sbScn);else{sbScn=null;renderInj();renderSbPill();}toast(`Street ${n}: ${LV[n-1].type}`);}else startLevel(n);};
+$('replayBtn').onclick=()=>{closeDlg();if(modal==='qr')closeQR();if(mode==='sandbox'){if(sbScn)pickScenario(sbScn);else toast('Pick a scenario first');}else startLevel(lvl.n);};
+$('injRow').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.k){pickScenario(b.dataset.k);return;}if(b.id==='sbReplay'){if(sbScn)pickScenario(sbScn);return;}
+ if(b.dataset.t){sbPre=+b.dataset.t;setTime(+b.dataset.t);renderInj();cv.focus();return;}if(b.dataset.d){sbPre=null;setTime(cmin()+ +b.dataset.d);renderInj();cv.focus();return;}};
+$('viewSeg').onclick=e=>{const v=e.target.closest('button');if(!v)return;view=v.dataset.v;document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));renderSide();cv.focus();};
+$('playBtn').onclick=()=>{paused=!paused;updBtns();cv.focus();};
+$('spdSeg').onclick=e=>{const x=e.target.dataset.x;if(!x)return;speed=+x;document.querySelectorAll('#spdSeg button').forEach(b=>b.classList.toggle('on',b.dataset.x===x));};
+$('contBtn').onclick=contSay;
+cv.addEventListener('click',e=>{if(modal)return;const rc=cv.getBoundingClientRect();const sx=(e.clientX-rc.left)*W/rc.width,sy=(e.clientY-rc.top)*H/rc.height;
+ const x=(sx-W/2)/cam.z+cam.cx,y=(sy-H/2)/cam.z+cam.cy;let hit=null,bd=40;robots.forEach(r=>{const d=Math.hypot(r.x-x,r.y-y);if(d<bd){bd=d;hit=r;}});if(hit){openQR(hit);return;}if(playerOK(x,y))walkTo={x,y};cv.focus();});
+window.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();
+ if(k==='escape'){if(modal==='qr')closeQR();return;}if(modal==='say'&&(k===' '||k==='enter')){e.preventDefault();contSay();return;}if(modal)return;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))keys[k]=true;else if(k==='e'){const r=nearestRobot(150);if(r)openQR(r);else toast('Walk closer to a robot to scan it (or click it)');}else if(k===' '){paused=!paused;updBtns();}else toast('WASD / arrows to walk · E to scan · Space to continue or pause');});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});window.addEventListener('blur',()=>{keys={};});
+$('saveRun').onclick=()=>{const id=$('tester').value.trim()||('T'+(testLog.length+4));testLog.push({id,time:new Date().toLocaleString(),results:JSON.parse(JSON.stringify(results)),notes:$('notes').value.trim()});$('logCount').textContent=testLog.length+' session(s) saved in this tab. Copy the log before closing.';$('notes').value='';$('tester').value='';};
+$('copyLog').onclick=async()=>{const t=testLog.map(s=>`${s.id} (${s.time})\n`+LV.map(L=>{const r=s.results['L'+L.n];return r?`  L${L.n} ${L.title}: trust ${r.trust||'—'} | errand ${r.late?'late':'on time'} | ${r.main&&r.main.outcome||''} | choices ${r.choices} | safety ${r.safety} | access ${r.score}`:`  L${L.n}: not played`;}).join('\n')+(s.notes?`\n  Notes: ${s.notes}`:'')).join('\n\n')||'No sessions saved yet.';
+ try{await navigator.clipboard.writeText(t);$('copyLog').textContent='Copied ✓';}catch(err){$('notes').value=t;$('copyLog').textContent='Copy blocked: log is in the notes box';}setTimeout(()=>$('copyLog').textContent='Copy log',2500);};
+
+/* ================= LOOP ================= */
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused&&!modal){for(let i=0;i<speed;i++)update(dt);if(cam.hold>0)cam.hold-=dt;}
+ if(honk&&honk.t>0)honk.t-=dt;if(!modal&&sayQ.length)showSay();
+ draw();acc+=dt;if(acc>.3){acc=0;renderTop();renderSide();updObj();if(mode==='sandbox'){renderSbPill();const tn=$('tNow');if(tn)tn.innerHTML=`<b>${fmt(cmin())}</b> · ${rushInfo(cmin()).label}`;}}
+ requestAnimationFrame(loop);}
+loadLevel(1);renderCompare();renderFeed();renderTop();renderSide();
+$('dlg').innerHTML=`<div class="kick">Mission briefing</div><h3>Shared Sidewalk Grid 共享人行道</h3>
+<p style="font-size:15px;margin:6px 0"><b>Who you are:</b> a pedestrian in Shanghai. Sidewalks are shared with delivery robots from competing companies that don't talk to each other, and with everyone else: wheelchair users, grandparents, strollers, joggers, cyclists.</p>
+<p style="font-size:15px;margin:6px 0"><b>Your goal:</b> finish an everyday errand on <b>6 different streets</b>, from a wide quiet avenue to a 4-way mega-crossing at dinner rush. Cross only on zebra crossings, watch how robots treat people at the curb ramp, and when a robot blocks the path, <b>scan its QR code and pick the right fix</b>. Each street you finish unlocks the next.</p>
+<div class="box"><b>Walk:</b> W A S D / arrows, or click the ground · <b>Scan a robot:</b> click it, or press <b>E</b> nearby · <b>Continue:</b> Space</div>
+<p class="small">🏁 <b>Campaign</b> plays the 6 streets in order. 🧪 <b>Sandbox</b> lets you pick any street and trigger any scenario on demand. City time runs 20× faster (1 real second = 20 city seconds). Rush hours bring more robots and crowds. After each level you rate how much you trust robots on that sidewalk.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri big" id="wStart">▶ Start Campaign · Level 1</button><button class="btn big" id="wSand">🧪 Open Sandbox</button></div>`;
+modal='dlg';$('dlgOv').classList.add('show');$('wStart').onclick=()=>{closeDlg();startLevel(1);};$('wSand').onclick=()=>{closeDlg();const b=document.querySelector('#modeSeg [data-m="sandbox"]');if(b)b.click();else{mode='sandbox';sbScn=null;loadLevel(lvl.n);}};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

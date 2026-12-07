@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Static-site output of build-site.sh (regenerated)
+dist/
+
+# Built players: distributed through GitHub Releases, not stored in source control
+Builds/
+*.app.zip
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp

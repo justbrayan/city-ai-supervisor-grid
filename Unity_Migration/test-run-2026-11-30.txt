@@ -1,0 +1,137 @@
+--- v6 Inspector assignments ---
+Mission A COMPLETE | t 72 s | jam 24 | headOn 27 | stuckMax 4 | prevented 0 | delivered 2 | reports ok/bad 
+Mission B COMPLETE | t 32 s | jam 0 | headOn 0 | stuckMax 0 | prevented 1 | delivered 2 | reports ok/bad 
+   [PREDICT] Potential conflict: Ele.me E-01 and Meituan M-01 are approaching the vendor-stall passage from opposite ends (ETA 9 s / 9 s). It fits only one robot.
+   [DECIDE] Meituan M-01 gets the first slot; Ele.me E-01 waits in the east pull-over pocket (≈10 s, cheaper than a +31 s detour).
+   [INSTRUCT] Yield instruction issued to Ele.me E-01.
+   [ACK] Ele.me E-01 confirmed the yield instruction.
+   [PREDICT] Potential conflict: Ele.me E-02 and Meituan M-01 are approaching the vendor-stall passage from opposite ends (ETA 6 s / 3 s). It fits only one robot.
+   [DECIDE] Meituan M-01 gets the first slot; Ele.me E-02 waits in the east pull-over pocket (queue 2) (≈7 s, cheaper than a +32 s detour).
+   [INSTRUCT] Yield instruction issued to Ele.me E-02.
+   [ACK] Ele.me E-02 confirmed the yield instruction.
+Mission C COMPLETE | t 27 s | jam 0 | headOn 0 | stuckMax 0 | prevented 0 | delivered 0 | reports ok/bad 
+Mission D COMPLETE | t 16 s | jam 0 | headOn 0 | stuckMax 0 | prevented 0 | delivered 0 | reports ok/bad 
+--- v6 Live Sandbox stress: all random events, 15 min ---
+robots max 9 | people max 124 | events fired 16 | incidents 5 | delivered 25 | console lines 199
+--- v6 acceptance: navigation, spawning, traffic rules ---
+  ✓ AC1 inspector passes through robots/people without blocking them (moved 198 px)
+  ✓ AC2 no click-to-walk left (walkTo assignments in UI code: 0)
+  ✓ AC3 W moves the inspector (83 px in 0.5 s)
+  ✓ AC4 map 5600 px wide, 2 cross streets, 10 side zebras, fit zoom 0.23
+  ✓ AC5 zoom out, pan, fit map, recenter all work
+  ✓ AC6 robot deploy offered only at stores/restaurants (33 stores on the map, 0 violations)
+  ✓ AC7 Deploy People added 20 people on 7 different sidewalks, none in buildings or roads
+  ✓ AC8 Deploy Robots: store menu deploys an Ele.me robot and placement mode stays on
+  ✓ AC9 Protocol Grid: inspector frozen, WASD pans the map (3273 px)
+  ✓ AC10 back to Live Map: inspector restored at the same spot, camera follows again
+  ✓ AC11 view switching kept the protocol state and the running simulation
+  ✓ AC12 protocol OFF, 10 min: longest stuck off the sidewalk 2.5 s (longest detour along the bike lane 6.1 s), longest freeze anywhere 21.2 s
+  ✓ AC13 red light / bike lane push back gently with a hint; on green the inspector crosses
+  ✓ AC14 robot steps off the curb as soon as its own signal is green (longest wait on green: 0.00 s)
+  ✓ AC15 robot yields on green while a person occupies its path, then crosses
+--- v6 acceptance round 3: one city, cars, spawning, whole map, Protocol Guide ---
+  protocol ON  | stores 33 | unroutable store→building pairs 0 | robots sent 18 delivered 18 | cars off-road 0 | red-light entries 0 | right turns 330 | longest car stop 38 s
+  protocol OFF | stores 33 | unroutable store→building pairs 0 | robots sent 18 delivered 18 | cars off-road 0 | red-light entries 0 | right turns 370 | longest car stop 38 s
+  ✓ R1 cars stay on road lanes, never pass a red stop line, turn right at junctions, never stuck (≤45 s)
+  ✓ R9 every store can route to every building across the whole map
+  ✓ R10 protocol ON delivers 18/18, OFF 18/18 (OFF deadlocks on narrow sidewalks are the baseline problem)
+  ✓ R13 no compliance violations raised against robots that follow instructions (audit bug E2; got 0)
+  ✓ R14 sandbox with every random event for 15 min runs without a crash (audit bug E1)
+  ✓ R2 street types {"commercial":["70px/s×2 lanes"],"main":["125px/s×4 lanes"],"residential":["85px/s×2 lanes","80px/s×2 lanes"],"connector":["110px/s×2 lanes"]}; 23 one-robot narrow-sidewalk units; 4 people = congested on a narrow sidewalk but only busy on a wide one; sidewalks 60–250 px
+  ✓ R3 Deploy Robots works from stores in every building row (Wuding N/S, Xinzha, Beijing W) and stays in placement mode
+  ✓ R4 clicks on a home, a sidewalk, a road and a corner deploy nothing; non-stores offer no robot option
+  ✓ R5 Deploy People: asked 40, got 40, all on sidewalks
+  ✓ R6 spawns spread over 8 sidewalks, 167 m east–west and 68 m north–south
+  ✓ R6.1 people limit respected (160/160)
+  ✓ R7 mode buttons: data-m="live" data-m="test" (no Classic Levels)
+  ✓ R8 assignments, sandbox and scripted demos all use the one shared city (64 buildings, 5 roads)
+  ✓ R11 every guide card names the code that implements it (16 cards)
+  ✓ R12 guide statuses: 12 implemented, 3 partial, 1 planned
+--- v6 round 4: inspector shift, incident response, protocol testing ---
+  ✓ R15 Free Roam city starts with the same 6 robots, protocol ON, random events on (incident events now on by default so the operator has work) and the player is a ghost
+  ✓ R16 Inspector mode: the inspector has a body (robots and people avoid it), cannot walk through a stopped robot or into a building
+  ✓ R17 tutorial: 4 steps finished in 51 s (deploy → plan alone → stuck in the passage → Grid ON), then the continuous shift starts with the protocol ON
+  ✓ R18 shift: 46 new deliveries dispatched by restaurants in 5 min, 8 random incidents/events across the city, 41 delivered
+  ✓ R19 stranded robot (ON): confirmed → company → inspector → recovery_req → recovery → resolved; segment blocked while stranded; company + inspector notified; recovery crew removed it after 16 s
+  ✓ R20 inspector verified the area on site; the segment block from this robot is gone
+  ✓ R21 robots waiting in a pull-over pocket or at a red light are not reported as stranded (0)
+  ✓ R22 interference (ON): suspected → suspected → confirmed → company → inspector → recovery_req → recovery → resolved; 3 independent corroboration(s), confidence 97%; every piece of evidence comes from a robot, nobody is identified
+  ✓ R23 interference (OFF): the robot still falls over, but no Grid record, no corroboration, no inspector alert; Ele.me hears from its own alarm after 20 s
+  ✓ R24 robot inspection panel: ID/company, position, destination, condition, route, sensors, last Grid instruction, incident history, company response
+  ✓ R25 Inspector tab shows tutorial / shift controls only (no assignment C or D); the scripted assignments stay in the code
+    Conflict Prediction and Yielding | predicted 0→2 · prevented 0→2 · headOn 94→0 · jam 91→0 · wait 377→54 · stuckMax 4→0 · delivered 0→4
+    Shared Observations and Dynamic Rerouting | observed 0→2 · reroutes 0→3 · reachedObst 2→1 · wait 105→44 · jam 90→0 · delivered 2→4
+    Fairness Between Companies | yieldM 0→4 · yieldE 0→6 · waitM 529→88 · waitE 513→130 · jam 145→13 · delivered 0→8
+    Head-On Recovery and Untangling | headOn 107→0 · stuckMax 4→0 · jam 104→0 · wait 428→17 · delivered 0→4
+    Compliance Monitoring | violations 0→1 · reroutes 0→2 · reachedObst 1→1 · jam 90→16 · delivered 1→3
+    Lost-Contact Handling and Escalation | detect null→2 · warned 0→1 · resolved null→33 · stuckMax 0→0 · wait 124→47 · delivered 2→2
+    People-First Safety | minGap 0→0 · contacts 0→0 · reroutes 0→3 · wait 311→57 · delivered 0→4
+    Inspector Reporting and Accountability | record no→yes · reroutes 0→3 · reachedObst 3→0 · wait 85→40 · delivered 1→3
+    Stranded Robot Response | detect null→12 · notify 32→12 · warned 0→3 · approached 2→0 · resolved null→28 · alerts 0→1 · jam 108→13 · delivered 1→4
+    Physical Interference Response | detect null→0 · corrob 0→1 · conf null→67 · notify 20→10 · approached 1→1 · resolved 33→26 · alerts 0→1 · delivered 1→4
+    Crowd-Aware Sidewalk Management | crowdT 19→1 · contacts 0→0 · minGap 0→0 · cwait 0→2 · reroutes 0→11 · held 0→1 · resumed 0→1 · pedObstT 83→16 · delivered 6→6
+  ✓ R26 all 11 runnable protocol tests ran OFF and ON (no errors)
+  ✓ R27 conflict test: head-on time 94 s OFF → 0 s ON, 2 conflicts predicted (0 OFF)
+  ✓ R28 stranded test: detected after 12 s ON (never OFF); inspector alerts 1 ON / 0 OFF
+  ✓ R29 interference test: 1 corroboration(s) ON, 0 OFF; confidence 67%
+  ✓ R30 compliance: 1 violation(s) flagged ON, 0 OFF; lost contact detected 2 s after the drop ON, never OFF
+--- v6 round 5: pedestrians, inspector size, spawning, map, markers, testing flow ---
+  ✓ A1 wide sidewalk: 6/6 people walked around a stopped robot, none through it (closest gap 8.0 px), 0 turned back
+  ✓ A2 narrow sidewalk (Xinzha Rd north sidewalk, 60 px): people waited behind the robot (up to 4.5 s), none walked through it
+  ✓ A3 nobody is permanently stuck: every person either passed or chose another way after waiting
+  ✓ A4 inspector body radius 12 px = a normal pedestrian (12 px); the drawn body is the collision circle
+  ✓ A5 tutorial: only its 6 scripted robots appeared (0 background deliveries, 0 event robots)
+  ✓ A6 after the tutorial the continuous city starts: 9 deliveries dispatched in the first minute
+  ✓ A7 in 20 min 166 robots started from 33/33 stores in all 4 building rows; Meituan 88 / Ele.me 78
+  ✓ A8 no store dominates: busiest store 6 starts (average 5.0)
+  ✓ A10 2 separate glowing markers for 2 outstanding incidents (protocol ON)
+  ✓ A11 acknowledging the alerts keeps the markers; reaching the robot switches its marker to "on site" (not removed)
+  ✓ A12 protocol OFF: incidents still happen but there are no Grid markers or alerts
+  ✓ A13 Protocol Testing: 1 select a protocol → 2 configuration (Without / With only) → 3 Run Scenario; nothing runs before a configuration is chosen
+  ✓ A14 a Without run and a With run start from identical robots, routes, cars and crowd
+  ✓ A14.1 results include conflicts, waiting, pedestrians held up, incidents detected/resolved and a measured verdict (ON prevented: true, OFF: false)
+--- v6 round 6: popup, wheelchair, protocol switching, deployment ---
+  ✓ B1 expand-map button, handlers, styles and mini-map hook are gone
+  ✓ B2 robot inspection opens as a fixed popup (no scrolling: every map focus uses preventScroll), shows the robot, closes with ✕ / Esc
+  ✓ B3 tutorial (OFF then ON): the seeded wheelchair user in the stall passage is gone; no wheelchair user held next to a robot for more than 2.3 s
+  ✓ B4 Conflict Prediction test: same fix; OFF head-on 94 s, ON 0 s with 2 prevented and 4/4 delivered; no wheelchair user held next to a robot > 0.0 s (in passage at start: 0/0)
+  ✓ B5 other wheelchair users stay everywhere else (tutorial 7, sandbox 8, other tests 1)
+  ✓ B6 switching protocol 8 s into a 110 s run stops it at once, clears robots / incidents / Grid history, and the new scenario (or a restart) starts immediately
+  ✓ B7 every protocol offers only Without / With; Compare Both and its auto-run code are removed
+  ✓ B8 deployable as static files: 19 relative scripts, all present, no localhost / file paths, no external requests
+--- v6 round 7: operator mode, grid knowledge, recovery, lifecycle, crowd protocol, stability ---
+  ✓ C1 Operator Mode draws only Grid knowledge (no pedestrians, no player, no hidden obstacles); 34 segments recently observed, 59 unknown (not assumed clear)
+  ✓ C2 a disconnected robot stays at its last reported position (true position moved, Grid did not), condition shown as unknown, manual control unavailable
+  ✓ C3 one report = "reported by one robot", two = "confirmed by 2 robots", a contradicting report = conflicting; reports age to outdated, then unknown
+  ✓ C4 manual control: refused for a normally operating robot, offered for a flagged connected one, drives it (61 px), stops for a person ahead, returns to autonomous mode (fault cleared), never offered for an overturned robot
+  ✓ C5 recovery personnel start 17 m away and travel visibly: Dispatched → Traveling → Arrived → Recovering robot → Completed
+  ✓ C6 food OK (forced): robot restored and the original order #1 continues (delivered)
+  ✓ C7 food damaged (forced): order #1 cancelled, company + restaurant notified, replacement order #13 with a new robot (Meituan M-07), outcome in the incident history
+  ✓ C8 after recovery the segment stays blocked until a robot reports it clear
+  ✓ C9 robots never vanish after delivering: 30 delivered by 22 robots (32 orders reused a robot), 11 available at restaurants, statuses Waiting/Delivering
+  ✓ C10 Compliance test: no robot ever drives through the van (OFF and ON); the non-compliant robot is still flagged (1)
+  ✓ C11 Crowd-Aware test: robots inside dense crowds OFF 22 s vs ON 1 s; ON waits/reroutes 13, orders held 1 and resumed 1
+  ✓ C12 operator session, 40 min with every incident type: no crash, fleet ≤ 24/24, helpers ≤ 1, Grid log 300, orders kept 52, never two open incidents for one robot; delivered 52
+  ✓ C13 Free Roam: pedestrian-sized ghost (not an obstacle), no assignments / alerts, Protocol ON/OFF works; tabs are only Free Roam · Protocol Testing
+  ✓ C14 Sandbox Settings: events in 5 categories, every event keeps its toggle + trigger; v5 scripted demos removed
+  ✓ C15 no robot that is waiting legitimately (red light, yielding, Grid hold, robot ahead, obstacle) is flagged abnormal
+--- v6 round 8: unified Free Roam, operator in Protocol Grid, sandbox panel, resolved incidents ---
+  ✓ D1 Live Map ↔ Protocol Grid switch the same running city (no reload); the operator dashboard appears only in the Protocol Grid view
+  ✓ D2 Sandbox Settings open below the map (events, triggers, simulation settings) without touching the city
+  ✓ D3 a resolved incident leaves the active list, the map and its popup at once, and stays in the history with its actions (#1209)
+  ✓ D4 Accessibility / Safety warnings / Your choices scorecards and the v5 scripted demos are gone
+  ✓ D5 Protocol Grid legend is one compact row (moving, waiting, stopped/offline, incident, congested, blocked, unknown, AI reroute)
+  ✓ D6 mini-map only in the Live Map view
+  ✓ D7 instructions: "Don't show again" is remembered, ❓ Help reopens them
+  ✓ D8 real map: robots / people / cars stay on their own OSM networks (one-ways kept), restaurants deliver (2 ON / 6 OFF; longest stop ON 18 s), a blocked sidewalk → Grid reroutes 1 (ON) vs robots finding it themselves 0 (OFF), nobody drives into the van
+  ✓ D9 single environment: no fictional-district option anywhere in the active UI; "© OpenStreetMap contributors" links to the copyright page
+  ✓ D10 real map: 58 real narrow lanes are Grid units (ON predicted 3 conflicts, head-on 2 s vs OFF 15 s); cars respect signals (0 late crossings); 107–132 people arriving from 100 places; 12 deliveries
+    D11 detail {"blockedA":true,"seen":5,"foodOK":false,"rep":"E-08","life":"delivering","needB":true,"stB":"resolved","bGone":true,"can":true,"mv":90,"cf":null,"discOK":true,"pop":true,"err":null,"maxF":20,"del":45}
+  ✓ D11 real map: interference → segment blocked → operator dispatch → crew 5 stages → food damaged → replacement E-08; motor fault waits for the operator and leaves service; manual control drives a stuck robot 3 m; disconnected robot = last known only; operator popup; 20 min of events: 45 deliveries, fleet ≤ 20
+  ✓ D12 real-map Protocol Testing: head-on 30→4 s · fairness waiting 1060→5 s · shared observation: van reached 0→0, reroutes 5 · lost contact detected 2 s, cleared 64 s (OFF never) · stranded detected 12 s (OFF never) · interference corroborated 1 (OFF 0) · conflict head-on 173→0 s, predicted 2 · compliance violations 1 (OFF 0) · people touched 0/0 · crowd: waits 2, orders held 0 → resumed 0
+  ✓ D14 real-map rules: cars only on vehicle roads (36 left through exits, new ones enter), people / robots on their own networks, 15 footpaths too narrow for robots, wider sidewalks with lanes still narrow, no robot waits on a curb ramp, OSM turn restriction enforced, +30 people kept everyone, 6 robots from 6 restaurants (both companies), interference → crew walked 126 m on footpaths → resolved, player speed 2×, mini-map only in Live Map, captions removed, attribution in the footer
+  ✓ D15 people pass robots (0 on-the-spot reversals, 0 overlaps, 2 detours), nobody enters a red crossing; 78 zebra crossings at 20 junctions with signals; spawn +15 +15 → 122→137→152 (all kept); 40 manual robots on top → fleet 54 (no cap); 60 cars from 20 entries; crews start 213 m / 157 m away at different places
+  ✓ D16 cars never stop without a reason (35593 samples), robots never on a carriageway, 2 robots returned to a different restaurant (0 to their own), parked robots stay visible; crew walked in and never touched a robot; ONE coordinator on both maps; parity fictional / real: {"fict":{"conflict":true,"reroute":true,"lost":true,"people":true},"real":{"conflict":true,"reroute":true,"lost":true,"people":true}}
+  ✓ D17 real map: operator incident panel in the Protocol Grid, no people drawn there; 17 segments observed by real robots; one report = "one robot", two = "confirmed by 2", contradiction = conflicting, ages to outdated → unknown; order held while every route is crowded, dispatched once robots report it clear; click-to-place robot + 6 people; anti-hoarding: 3 slots granted, 0 beyond the claim window; false compliance flags 0; operator report: shared record ON (4 reroutes) vs hotline OFF (0)
+  ✓ D13 a fresh page opens Free Roam and Protocol Testing on West Nanjing Rd only; Sandbox (events, click-to-place), operator panel and Protocol Testing texts never mention the fictional district
+ALL CHECKS PASSED

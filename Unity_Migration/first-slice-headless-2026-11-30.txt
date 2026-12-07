@@ -1,0 +1,77 @@
+Build succeeded.
+1-2 map import
+  PASS counts 199/221/439/217/5  — 199/221/439/217/5
+  PASS lat/lon re-projection < 0.5 m  — worst 0.007 m
+  PASS segment lengths match converter (proportions)  — worst relative error 0.0014
+  PASS OSM ids + attribution kept
+3 slice + networks
+    slice: 8 segments, 8 nodes, 35 buildings, 6 restaurants (restaurant, Sproutworks, Uncle Noname, TAIRYO Tepanaki 6etg 818, 顺风港湾, 85°c)
+    walk networks: people 74 edges, robots 54 edges; robot streets: w12247568_4, w47267007_12, w47267007_13, w240666069_27, w413789558_37, w488788633_91, w488788633_92
+      w12247568_3 Taixing Road sides L 1.32 R 0.70 clear 3.1/2.5
+      w12247568_4 Taixing Road sides L 0.22 R 3.50 clear 2.0/8.4
+      w47267007_12 Taixing Road sides L 3.00 R 3.00 clear ∞/∞
+      w47267007_13 Taixing Road sides L 3.00 R 3.00 clear 19.0/11.6
+      w240666069_27 North Maoming Road sides L 3.00 R 3.00 clear 19.2/∞
+      w413789558_37 Wujiang Road shared 9.2 clear 5.9/4.8
+      w488788633_91 West Nanjing Road sides L 4.50 R 4.50 clear 8.2/12.5
+      w488788633_92 West Nanjing Road sides L 4.47 R 4.50 clear 7.9/12.0
+  PASS mapped signal, 4 arms
+  PASS foot / robot networks connected  — 1 / 1
+  PASS one-way N. Maoming Rd never driven backwards
+  PASS signalised zebra at the junction (people + robots)
+  PASS robot walkways ≥ 1.8 m
+  PASS pedestrian walk network fully reachable  — 30/30
+8 walkways vs buildings
+  PASS no walkway / corner / zebra point inside a building  — 0 samples 
+4-7, 9-10 15-minute run
+  PASS robot home is a mapped restaurant (Sproutworks)  — Sproutworks
+  PASS deliverable buildings > 3  — 19
+  PASS 12 people spawned  — 12
+          2.0s ORDER Order #1 at Sproutworks for building w1408949225
+          2.0s ASSIGN M-01 assigned to order #1
+         24.6s PICKUP M-01 collected order #1 at Sproutworks
+         62.0s ORDER Order #2 at Sproutworks for building w1408949221
+        122.1s ORDER Order #3 at Sproutworks for building w449048392
+        182.1s ORDER Order #4 at Sproutworks for building w449048392
+        242.1s ORDER Order #5 at Sproutworks for building w449048396
+        295.5s DELIVERED M-01 delivered order #1 to building w1408949225
+        295.5s RETURN M-01 returns to TAIRYO Tepanaki 6etg 818
+        302.1s ORDER Order #6 at Sproutworks for 泰兴大楼
+        314.5s AVAILABLE M-01 is available at TAIRYO Tepanaki 6etg 818
+        314.5s ASSIGN M-01 assigned to order #2
+        362.1s ORDER Order #7 at Sproutworks for building w1408949223
+        422.1s ORDER Order #8 at Sproutworks for building w449048403
+        482.1s ORDER Order #9 at Sproutworks for building w1408949220
+        542.2s ORDER Order #10 at Sproutworks for building w1200030763
+        602.2s ORDER Order #11 at Sproutworks for building w1408949227
+        650.9s PICKUP M-01 collected order #2 at Sproutworks
+        662.2s ORDER Order #12 at Sproutworks for building w1408949226
+        722.3s ORDER Order #13 at Sproutworks for building w1200030764
+        767.5s DELIVERED M-01 delivered order #2 to building w1408949221
+        767.5s RETURN M-01 returns to 顺风港湾
+        782.3s ORDER Order #14 at Sproutworks for building w1408949226
+        788.7s AVAILABLE M-01 is available at 顺风港湾
+        788.8s ASSIGN M-01 assigned to order #3
+        792.5s PICKUP M-01 collected order #3 at Sproutworks
+        842.4s ORDER Order #15 at Sproutworks for 泰兴大楼
+  PASS ≥ 2 deliveries in 15 min  — 2 delivered, robot 2
+  PASS full lifecycle Assigned→Delivering→Returning→Available  — Available,Assigned,Delivering,Returning
+  PASS robot never disappears
+  PASS returned + available events
+  PASS nobody starts a signalised zebra without walk time  — 0 (robot used signalised zebras 2×)
+  PASS no person inside the robot  — 0
+  PASS nobody inside a building  — 0
+  PASS people reacted to the robot (passed / waited)  — passing 4707, waiting 16827 samples
+  PASS people have independent destinations  — 4 6 6 9 9 5 7 5 5 6 5 4
+    longest still agent with a route: 46 s (M-01 YIELDING TO PEDESTRIAN)
+8 obstacle + Grid observation
+  PASS never drove into the van  — closest gap 1.41 m
+  PASS own sensors marked the walkway blocked
+  PASS Grid received the observation
+  PASS still delivered by another route  — 1
+11 repeated runs
+  PASS deterministic (same seed → same state)
+  PASS 3 seeds × 10 min without exceptions
+12 engine independence
+  PASS core references no UnityEngine  — netstandard
+ALL CHECKS PASSED
