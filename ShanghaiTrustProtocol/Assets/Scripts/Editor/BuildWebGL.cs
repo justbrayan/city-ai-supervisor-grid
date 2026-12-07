@@ -37,6 +37,7 @@ namespace STP.EditorTools
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
                 PlayerSettings.WebGL.decompressionFallback = true;
                 PlayerSettings.WebGL.dataCaching = true;
+                PlayerSettings.WebGL.nameFilesAsHashes = true;   // new file names per build, so browsers never keep an old build (2026-12-07)
                 PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
                 string prevTemplate = PlayerSettings.WebGL.template;
                 PlayerSettings.WebGL.template = "PROJECT:STP";   // Assets/WebGLTemplates/STP: full-window page (2026-12-07)
