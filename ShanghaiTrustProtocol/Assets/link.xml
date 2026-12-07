@@ -1,0 +1,12 @@
+<!-- [UNITY CHANGE 2026-12-07] Keep the physics collider classes in stripped builds (WebGL). The scene builds shapes with
+     GameObject.CreatePrimitive, which adds a collider (removed again right away); without this, engine-code stripping drops the
+     classes and every primitive logs "Can't add component because class 'BoxCollider' doesn't exist!". -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.Collider" preserve="all"/>
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+  </assembly>
+</linker>

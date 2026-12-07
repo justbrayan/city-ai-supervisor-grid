@@ -38,12 +38,15 @@ namespace STP.EditorTools
                 PlayerSettings.WebGL.decompressionFallback = true;
                 PlayerSettings.WebGL.dataCaching = true;
                 PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+                string prevTemplate = PlayerSettings.WebGL.template;
+                PlayerSettings.WebGL.template = "PROJECT:STP";   // Assets/WebGLTemplates/STP: full-window page (2026-12-07)
 
                 string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/WebGL"));
                 var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { Scene }, locationPathName = outDir, target = BuildTarget.WebGL, options = BuildOptions.None,
                 });
+                PlayerSettings.WebGL.template = prevTemplate;
                 var s = rep.summary;
                 lines.Add($"result {s.result}  errors {s.totalErrors}  warnings {s.totalWarnings}  size {s.totalSize / (1024 * 1024)} MB  time {s.totalTime}");
                 lines.Add("output " + outDir);

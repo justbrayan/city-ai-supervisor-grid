@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- [UNITY CHANGE 2026-12-07] Browser page for the WebGL build: the game fills the window (the default template is a fixed
+     960 × 600 box). Loader, config and Unity's own banner behaviour are as in Unity's Default template. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{{ PRODUCT_NAME }}} · Play</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c1f26; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #1c1f26; outline: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #e6e9ef; }
+    #loading .t { font-size: 18px; font-weight: 600; }
+    #loading .s { font-size: 13px; color: #9aa3b2; }
+    #bar { width: 260px; height: 6px; border-radius: 3px; background: #333947; overflow: hidden; }
+    #fill { width: 0; height: 100%; background: #4a8cff; transition: width .2s; }
+    #back { position: fixed; right: 12px; bottom: 10px; font-size: 12px; color: #9aa3b2; text-decoration: none; background: rgba(28,31,38,.75); padding: 4px 8px; border-radius: 6px; z-index: 2; }
+    #back:hover { color: #fff; }
+    #warn { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 3; color: #111; font-size: 14px; }
+    #warn div { padding: 10px 14px; border-radius: 6px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading"><div class="t">Shanghai Trust Protocol</div><div id="bar"><div id="fill"></div></div><div class="s" id="ls">Loading the city…</div></div>
+  <div id="warn"></div>
+  <a id="back" href="../">← About this project</a>
+  <script>
+    // A browser or embedding frame may refuse mouse capture (pointer lock); keep that from stopping the page with an error dialog.
+    (function () {
+      var rpl = HTMLCanvasElement.prototype.requestPointerLock;
+      if (!rpl) return;
+      HTMLCanvasElement.prototype.requestPointerLock = function () {
+        try { var r = rpl.apply(this, arguments); if (r && r.catch) r.catch(function () {}); return r; } catch (e) { }
+      };
+    })();
+    var canvas = document.querySelector("#unity-canvas");
+    function unityShowBanner(msg, type) {
+      var w = document.querySelector("#warn"), d = document.createElement("div");
+      d.textContent = msg; d.style.background = type == "error" ? "#ff8a8a" : "#ffe17a"; w.appendChild(d);
+      if (type != "error") setTimeout(function () { w.removeChild(d); }, 5000);
+    }
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      showBanner: unityShowBanner,
+    };
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))
+      document.querySelector("#ls").textContent = "This simulation needs a keyboard and mouse; it may not work on phones or tablets.";
+    var script = document.createElement("script");
+    script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) { document.querySelector("#fill").style.width = (100 * p) + "%"; })
+        .then(function () { document.querySelector("#loading").style.display = "none"; canvas.focus(); })
+        .catch(function (m) { document.querySelector("#ls").textContent = "The simulation could not start in this browser: " + m; });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
